@@ -1,0 +1,172 @@
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+.sticky-col-shadow {
+  box-shadow: 4px 0 8px -4px rgba(15, 23, 42, 0.08);
+}
+html.dark .sticky-col-shadow {
+  box-shadow: 4px 0 10px -4px rgba(0, 0, 0, 0.5);
+}
+
+/* ============ Base ============ */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+.sticky-col-shadow {
+  box-shadow: 4px 0 8px -4px rgba(15, 23, 42, 0.08);
+}
+html.dark .sticky-col-shadow {
+  box-shadow: 4px 0 10px -4px rgba(0, 0, 0, 0.5);
+}
+
+/* ============ Notificaciones del editor ============ */
+.notifications {
+  position: fixed;
+  bottom: 1.25rem;
+  left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  z-index: 9999;
+  max-width: 360px;
+}
+.notif {
+  background: #1e293b;
+  border-left: 4px solid #6366f1;
+  color: #f8fafc;
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.85rem;
+  white-space: pre-line;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  animation: slideIn 0.2s ease;
+}
+.notif.positive { border-left-color: #10b981; }
+.notif.negative { border-left-color: #ef4444; }
+.notif.warning  { border-left-color: #f59e0b; }
+.notif.info     { border-left-color: #6366f1; }
+
+@keyframes slideIn {
+  from { transform: translateX(-20px); opacity: 0; }
+  to   { transform: translateX(0);     opacity: 1; }
+}
+
+/* ============ Área de impresión ============ */
+.print-area { display: none; }
+
+/* ============ Tabla de reportes ============ */
+.gt_table {
+  border-collapse: collapse !important;
+  border-top: 2px solid #d3d3d3 !important;
+  border-bottom: 2px solid #d3d3d3 !important;
+  border-left: none !important;
+  border-right: none !important;
+  width: 100%;
+  font-family: "Times New Roman", Times, serif;
+  font-size: 12px;
+}
+.gt_table th {
+  text-align: center !important;
+  background: #f1f5f9;
+  border-bottom: 2px solid #d3d3d3 !important;
+  border-left: 1px solid #e2e8f0;
+  border-right: 1px solid #e2e8f0;
+  padding: 6px;
+  font-size: 14px;
+  font-weight: bold;
+}
+.gt_table td {
+  text-align: center !important;
+  vertical-align: middle !important;
+  padding: 6px;
+  border-bottom: 1px solid #d3d3d3 !important;
+  border-left: none !important;
+  border-right: none !important;
+}
+.gt_table tr:last-child td {
+  border-bottom: 2px solid #d3d3d3 !important;
+}
+.gt_table tr:nth-child(even) td { background: #f8fafc; }
+.gt_spanner th {
+  background: #f1f5f9;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+.gt_title {
+  text-align: center;
+  font-family: "Times New Roman", Times, serif;
+  font-size: 18px;
+  font-weight: bold;
+  color: #111;
+  margin-bottom: 0.25rem;
+}
+.gt_subtitle {
+  text-align: center;
+  font-family: "Times New Roman", Times, serif;
+  font-size: 16px;
+  color: #333;
+  margin-bottom: 0.75rem;
+}
+.gt_sourcenote {
+  border-top: 2px solid #d3d3d3 !important;
+  padding-top: 6px !important;
+  margin-top: 6px !important;
+  font-family: "Times New Roman", Times, serif;
+  font-size: 12px;
+  text-align: left;
+}
+.pagina-ponderaciones {
+  page-break-before: always;
+  break-before: page;
+}
+.pagina-ponderaciones h2 {
+  font-family: "Times New Roman", Times, serif;
+  font-size: 22px;
+  font-weight: bold;
+  color: #111;
+  text-align: center;
+  margin: 0 0 18px 0;
+}
+.pagina-ponderaciones p {
+  font-family: "Times New Roman", Times, serif;
+  font-size: 16px;
+  color: #333;
+  margin: 0 0 16px 0;
+  line-height: 1.5;
+}
+
+/* ============ @media print ============ */
+@media print {
+  @page { size: A4; margin: 1.5cm; }
+
+  body { background: #fff !important; color: #000 !important; }
+  header, main, #toast, #notifications { display: none !important; }
+  .print-area { display: block !important; }
+
+  .gt_table {
+    width: 100% !important;
+    page-break-inside: auto !important;
+    border-left: none !important;
+    border-right: none !important;
+  }
+  .gt_table tr,
+  .gt_table td,
+  .gt_table th {
+    page-break-inside: avoid !important;
+    page-break-after: auto !important;
+    border-left: none !important;
+    border-right: none !important;
+  }
+  .gt_table tr:nth-child(even) td { background: transparent !important; }
+  .gt_table th { background: #f1f5f9 !important; }
+}
