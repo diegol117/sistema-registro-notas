@@ -191,33 +191,9 @@ function renderHead() {
 
   const thBase = 'px-3 py-2 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 border-b border-r border-slate-200 dark:border-slate-700';
 
-  // FILA 0: Letras de columnas estilo Excel
-  const tr0 = document.createElement('tr');
-  tr0.className = 'bg-slate-50 dark:bg-slate-900 text-slate-400 dark:text-slate-500 text-[10px] font-mono text-center border-b border-slate-200 dark:border-slate-700';
-
-  ['A', 'B'].forEach(l => {
-    const th = document.createElement('th');
-    th.textContent = l;
-    th.className = 'py-1 border-r border-slate-200 dark:border-slate-700';
-    tr0.appendChild(th);
-  });
-  appState.evaluations.forEach((_, i) => {
-    const th = document.createElement('th');
-    th.textContent = colLetter(3 + i);
-    th.className = 'py-1 border-r border-slate-200 dark:border-slate-700';
-    tr0.appendChild(th);
-  });
-  ['Final', 'Def', 'Est'].forEach(l => {
-    const th = document.createElement('th');
-    th.textContent = colLetter(3 + appState.evaluations.length + (l==='Final'?0:l==='Def'?1:2));
-    th.className = 'py-1';
-    tr0.appendChild(th);
-  });
-  head.appendChild(tr0);
-
-  // FILA 1: Encabezados principales
+  // FILA 1: Encabezados principales (Inicia directamente aquí)
   const tr1 = document.createElement('tr');
-  ['ID', 'ESTUDIANTE'].forEach(h => {
+  ['Número', 'ESTUDIANTE'].forEach(h => {
     const th = document.createElement('th');
     th.textContent = h;
     th.className = thBase + ' text-left min-w-[150px]';
@@ -268,11 +244,12 @@ function renderHead() {
 
   // FILA 2: Pesos (Tema Morado / Índigo)
   const tr2 = document.createElement('tr');
-  tr2.className = 'bg-indigo-50/30 dark:bg-indigo-950/20 border-b border-indigo-200/50 dark:border-indigo-900/50';
+  // Cambiamos el borde inferior para que cierre bien al no tener la fila de escala
+  tr2.className = 'bg-indigo-50/30 dark:bg-indigo-950/20 border-b-2 border-slate-300 dark:border-slate-600';
 
   const thW = document.createElement('th');
   thW.colSpan = 2;
-  thW.innerHTML = '<div class="flex items-center justify-between px-3 py-1 text-[11px] font-bold text-indigo-600 dark:text-indigo-400"><span>Fila 2 · Peso (pts)</span><span class="bg-indigo-100 dark:bg-indigo-900 text-indigo-600 dark:text-indigo-300 px-1.5 rounded">$2</span></div>';
+  thW.innerHTML = '<div class="flex items-center justify-between px-3 py-1 text-[15px] font-bold text-indigo-600 dark:text-indigo-400"><span>Ponderación (pts)</span><span class="bg-indigo-100 dark:bg-indigo-900 text-indigo-600 dark:text-indigo-300 px-1.5 rounded"></span></div>';
   thW.className = 'border-r border-indigo-200/50 dark:border-indigo-900/50';
   tr2.appendChild(thW);
 
@@ -305,46 +282,6 @@ function renderHead() {
   tr2.appendChild(tdMinAp);
 
   head.appendChild(tr2);
-
-  // FILA 3: Escalas (Tema Azul / Cian)
-  const tr3 = document.createElement('tr');
-  tr3.className = 'bg-cyan-50/30 dark:bg-cyan-950/20 border-b-2 border-slate-300 dark:border-slate-600';
-
-  const thS = document.createElement('th');
-  thS.colSpan = 2;
-  thS.innerHTML = '<div class="flex items-center justify-between px-3 py-1 text-[11px] font-bold text-cyan-600 dark:text-cyan-400"><span>Fila 3 · Escala máx.</span><span class="bg-cyan-100 dark:bg-cyan-900 text-cyan-600 dark:text-cyan-300 px-1.5 rounded">$3</span></div>';
-  thS.className = 'border-r border-cyan-200/50 dark:border-cyan-900/50';
-  tr3.appendChild(thS);
-
-  appState.evaluations.forEach(ev => {
-    const td = document.createElement('td');
-    td.className = 'py-1.5 px-2 text-center text-xs font-mono border-r border-cyan-200/50 dark:border-cyan-900/50';
-    const input = document.createElement('input');
-    input.type = 'number';
-    input.step = '0.5';
-    input.min = '1';
-    input.value = ev.scale;
-    input.className = 'w-16 mx-auto block text-center font-bold text-cyan-900 dark:text-cyan-200 bg-white dark:bg-slate-900 border border-cyan-300 dark:border-cyan-700 rounded-lg py-1 px-2 focus:outline-none focus:ring-2 focus:ring-cyan-500/50';
-    input.addEventListener('input', () => {
-      ev.scale = parseFloat(input.value) || 20;
-      recalculateAll();
-    });
-    td.appendChild(input);
-    tr3.appendChild(td);
-  });
-
-  const tdFinalS = document.createElement('td');
-  tdFinalS.id = 'param-course-max-display';
-  tdFinalS.className = 'py-1.5 px-2 text-center text-xs font-mono border-r border-cyan-200/50 dark:border-cyan-900/50 font-bold text-cyan-600 dark:text-cyan-400 bg-cyan-100/50 dark:bg-cyan-900/30';
-  tr3.appendChild(tdFinalS);
-
-  const tdBaseS = document.createElement('td');
-  tdBaseS.colSpan = 2;
-  tdBaseS.className = 'py-1.5 px-2 text-right text-[10px] italic text-cyan-700 dark:text-cyan-300 border-cyan-200/50 dark:border-cyan-900/50 bg-cyan-100/50 dark:bg-cyan-900/30';
-  tdBaseS.textContent = 'Base de calificación por columna';
-  tr3.appendChild(tdBaseS);
-
-  head.appendChild(tr3);
 }
 function renderBody() {
   const tbody = $('table-body');
@@ -602,11 +539,15 @@ function recalculateAll() {
   appState.course.max = Number($('course-max').value) || 20;
   appState.course.pass = Number($('course-pass').value) || 10;
 
+  // Forzar que la escala de todas las evaluaciones sea igual a la Nota Máxima del Curso
+  appState.evaluations.forEach(ev => {
+    ev.scale = appState.course.max;
+  });
+
   updateComputedCells();
   renderFoot();
   updateFormulasPanel();
-
-  updateWeightBadge(); // <--- AGREGA ESTA LÍNEA AQUÍ
+  updateWeightBadge();
 }
 function addEvaluation() {
   $('modal-eval-name').value = '';
@@ -672,13 +613,25 @@ function resetExample() {
   editorState.metaWeights = {};
 
   appState.course = { name: 'Elementos Discretos I - Sección 01', max: 20, pass: 9.5 };
-    appState.evaluations = [
+  appState.evaluations = [
     { id: 'e1', name: 'Eval 1', weight: 5, scale: 20 },
     { id: 'e2', name: 'Eval 2', weight: 5, scale: 20 },
     { id: 'e3', name: 'Eval 3', weight: 5, scale: 20 },
     { id: 'e4', name: 'Eval 4', weight: 5, scale: 20 },
   ];
-  // …resto igual…
+  appState.students = [
+    { id: 's1', cedula: '28123456', name: 'María González',  grades: { e1: 18, e2: 16, e3: 15, e4: 17 } },
+    { id: 's2', cedula: '27987654', name: 'José Rodríguez',  grades: { e1: 12, e2: 14, e3: 13, e4: 10 } },
+    { id: 's3', cedula: '28555111', name: 'Ana Martínez',    grades: { e1: 20, e2: 19, e3: 18, e4: 20 } },
+    { id: 's4', cedula: '29222333', name: 'Carlos Pérez',    grades: { e1: 8,  e2: 9,  e3: 11, e4: 7  } },
+  ];
+
+  $('course-name').value = appState.course.name;
+  $('course-max').value = appState.course.max;
+  $('course-pass').value = appState.course.pass;
+
+  renderTable();
+  showToast('Datos de ejemplo restaurados');
 }
 /* ============================================================
    INTEGRACIÓN EDITOR XLSX → TABLA INTERACTIVA
@@ -730,12 +683,10 @@ function buildLayoutFromHeaders() {
     if (!n) return;
     if (isComputedColumn(h) || isNonDataColumn(h)) return;
 
-    // Solo se incluye NOTA/REP si el usuario lo especificó al cargar
-    if (!EVAL_HEADER_RE.test(n)) {
-      if (!(editorState.isNotaRep && NOTA_REP_RE.test(n))) return;
+    // Incluye evaluaciones normales y también NOTA/REP
+    if (EVAL_HEADER_RE.test(n) || NOTA_REP_RE.test(n)) {
+      gradeCols.push(i);
     }
-
-    gradeCols.push(i);
   });
 
   return { cedulaIdx: cIdx, nameIdx, apellidoIdx, fullNameIdx, gradeCols };
@@ -1183,157 +1134,133 @@ function getSheetStart(sheet) {
 /* ============================================================
    EDITOR DE REGISTROS · CARGA
    ============================================================ */
-async function cargarArchivo() {
+function cargarArchivo() {
   if (!window.XLSX) { notifyEditor('SheetJS no se ha cargado.', 'negative'); return; }
 
-  let file, handle = null;
+  // Crear input file directamente para asegurar que el navegador abra la ventana
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.xlsx';
 
-  if (window.showOpenFilePicker) {
-    try {
-      const [h] = await window.showOpenFilePicker({
-        types: [{
-          description: 'Archivos de Excel',
-          accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] },
-        }],
-        multiple: false,
-      });
-      handle = h;
-      file = await h.getFile();
-    } catch (err) {
-      if (err.name === 'AbortError') return;
-      file = await pickWithInput();
-      if (!file) return;
-    }
-  } else {
-    file = await pickWithInput();
+  input.onchange = async (e) => {
+    const file = e.target.files[0];
     if (!file) return;
-  }
 
-  try {
-    const buffer = await file.arrayBuffer();
-    const wb = XLSX.read(buffer, { type: 'array', cellFormula: true, cellDates: false });
-    const sheetName = wb.SheetNames[0];
-    const sheet = wb.Sheets[sheetName];
-    const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: true });
+    try {
+      const buffer = await file.arrayBuffer();
+      const wb = XLSX.read(buffer, { type: 'array', cellFormula: true, cellDates: false });
+      const sheetName = wb.SheetNames[0];
+      const sheet = wb.Sheets[sheetName];
+      const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: true });
 
-    if (matrix.length === 0) { notifyEditor('El archivo está vacío.', 'negative'); return; }
+      if (matrix.length === 0) { notifyEditor('El archivo está vacío.', 'negative'); return; }
 
-    /* 1) Detectar fila de encabezados dinámicamente */
-    const headerRowIdx = findHeaderRowIndex(matrix);
-    if (headerRowIdx === -1) {
+      const headerRowIdx = findHeaderRowIndex(matrix);
+      if (headerRowIdx === -1) {
+        notifyEditor(
+          "No se encontró una fila de encabezados.\n\n" +
+          "Se busca una fila que contenga 'cédula', 'nombre', 'apellido' (o variantes).",
+          'negative', 7000
+        );
+        return;
+      }
+
+      const headers = matrix[headerRowIdx].map(h => String(h ?? '').trim());
+      const rows = matrix.slice(headerRowIdx + 1).map(r => {
+        const arr = Array.isArray(r) ? r : [];
+        const out = [];
+        for (let i = 0; i < headers.length; i++) out.push(arr[i] !== undefined ? arr[i] : '');
+        return out;
+      });
+
+      let metaRowCount = 0;
+      const metaScales = {};
+      const metaWeights = {};
+      if (rows.length >= 2) {
+        const l0 = normalizeHeader(rows[0]?.[0] ?? '');
+        const l1 = normalizeHeader(rows[1]?.[0] ?? '');
+        if (l0.startsWith('escala') && l1.startsWith('peso')) {
+          headers.forEach((_, i) => {
+            const s = toNumber(rows[0]?.[i]);
+            const w = toNumber(rows[1]?.[i]);
+            if (s !== null) metaScales[i] = s;
+            if (w !== null) metaWeights[i] = w;
+          });
+          rows.splice(0, 2);
+          metaRowCount = 2;
+        }
+      }
+
+      const colCedulaIdx = headers.findIndex(h => isCedulaHeader(h));
+      if (colCedulaIdx === -1) {
+        notifyEditor(
+          "El archivo debe contener una columna tipo 'cédula'.\n" +
+          "Alias aceptados: cedula, cédula, CI, C.I., identificación, matrícula, carnet.",
+          'negative', 7000
+        );
+        return;
+      }
+
+      const start = getSheetStart(sheet);
+
+      Object.assign(editorState, {
+        metaRowCount, metaScales, metaWeights,
+        workbook: wb, sheet, sheetName, fileHandle: null, // fileHandle en null
+        filename: file.name, headers, rows, colCedulaIdx,
+        headerRowIdx, sheetStartRow: start.row, sheetStartCol: start.col, currentIndex: 0,
+      });
+      editorState.modifications.clear();
+
+      // Filtro limpio sin checkbox
+      const colModificables = headers.filter((h, i) => {
+        if (i === colCedulaIdx) return false;
+        const n = normalizeHeader(h);
+        if (!n) return false;
+        if (isComputedColumn(h)) return false;
+        if (EVAL_HEADER_RE.test(n) || NOTA_REP_RE.test(n)) return true;
+        return false;
+      });
+
+      if (colModificables.length === 0) {
+        notifyEditor('No se encontraron columnas editables (evaluaciones).', 'warning', 6000);
+      }
+
+      const combo = $('combo-cols');
+      combo.innerHTML = '';
+      colModificables.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c;
+        opt.textContent = c;
+        combo.appendChild(opt);
+      });
+      combo.disabled = false;
+      if (colModificables.length) combo.value = colModificables[0];
+
+      $('btn-guardar').disabled = false;
+      $('btn-notas').disabled = false;
+
+      actualizarVistaEditor();
+      populateFromEditor();
+
+      const filaInfo = headerRowIdx === 0
+        ? 'Cabecera detectada en la fila 1.'
+        : `Cabecera detectada en la fila ${headerRowIdx + 1}.`;
+
       notifyEditor(
-        "No se encontró una fila de encabezados.\n\n" +
-        "Se busca una fila que contenga 'cédula', 'nombre', 'apellido' (o variantes).",
-        'negative', 7000
+        `Archivo cargado: ${file.name}\n${filaInfo}\n\n` +
+        `Solo se pueden modificar columnas de evaluación (Q1, P1, TAREA, NOTA, REP…).\n\n` +
+        `Enter → guardar y bajar\n↑ ↓ → navegar filas`,
+        'positive', 7000
       );
-      return;
+    } catch (err) {
+      console.error(err);
+      notifyEditor('No se pudo leer el archivo:\n' + err.message, 'negative');
     }
+  };
 
-    /* 2) Construir headers y filas a partir de esa cabecera */
-    const headers = matrix[headerRowIdx].map(h => String(h ?? '').trim());
-    const rows = matrix.slice(headerRowIdx + 1).map(r => {
-      const arr = Array.isArray(r) ? r : [];
-      const out = [];
-      for (let i = 0; i < headers.length; i++) out.push(arr[i] !== undefined ? arr[i] : '');
-      return out;
-    });
-/* Detectar filas de metadatos "Escala" y "Peso" (formato exportado por esta app) */
-let metaRowCount = 0;
-const metaScales = {};
-const metaWeights = {};
-if (rows.length >= 2) {
-  const l0 = normalizeHeader(rows[0]?.[0] ?? '');
-  const l1 = normalizeHeader(rows[1]?.[0] ?? '');
-  if (l0.startsWith('escala') && l1.startsWith('peso')) {
-    headers.forEach((_, i) => {
-      const s = toNumber(rows[0]?.[i]);
-      const w = toNumber(rows[1]?.[i]);
-      if (s !== null) metaScales[i] = s;
-      if (w !== null) metaWeights[i] = w;
-    });
-    rows.splice(0, 2);        // quitarlas: no son estudiantes
-    metaRowCount = 2;
-  }
+  // Disparar la ventana de selección de archivos
+  input.click();
 }
-    /* 3) Localizar columna de cédula con alias ampliados */
-    const colCedulaIdx = headers.findIndex(h => isCedulaHeader(h));
-    if (colCedulaIdx === -1) {
-      notifyEditor(
-        "El archivo debe contener una columna tipo 'cédula'.\n" +
-        "Alias aceptados: cedula, cédula, CI, C.I., identificación, matrícula, carnet.",
-        'negative', 7000
-      );
-      return;
-    }
-
-    /* 4) Origen real del rango (para escribir de vuelta con offset) */
-    const start = getSheetStart(sheet);
-
-    Object.assign(editorState, {
-      metaRowCount, metaScales, metaWeights,
-      workbook: wb, sheet, sheetName, fileHandle: handle,
-      filename: file.name, headers, rows, colCedulaIdx,
-      headerRowIdx,
-      sheetStartRow: start.row,
-      sheetStartCol: start.col,
-      currentIndex: 0,
-    });
-    editorState.modifications.clear();
-
-    /* 5) Poblar combo y habilitar botones */
-    // Guardar estado del checkbox
-    editorState.isNotaRep = $('chk-nota-rep').checked;
-
-    const colModificables = headers.filter((h, i) => {
-      if (i === colCedulaIdx) return false;
-      const n = normalizeHeader(h);
-      if (!n) return false;
-      if (isComputedColumn(h)) return false;
-      if (EVAL_HEADER_RE.test(n)) return true;
-      if (editorState.isNotaRep && NOTA_REP_RE.test(n)) return true; // Solo si el checkbox está activo
-      return false;
-    });
-
-if (colModificables.length === 0) {
-  notifyEditor(
-    'No se encontraron columnas editables (evaluaciones o nombre de estudiante).',
-    'warning', 6000
-  );
-}
-    const combo = $('combo-cols');
-    combo.innerHTML = '';
-    colModificables.forEach(c => {
-      const opt = document.createElement('option');
-      opt.value = c;
-      opt.textContent = c;
-      combo.appendChild(opt);
-    });
-    combo.disabled = false;
-    if (colModificables.length) combo.value = colModificables[0];
-
-    $('btn-guardar').disabled = false;
-    $('btn-notas').disabled = false;
-
-    actualizarVistaEditor();
-populateFromEditor();
-    const filaInfo = headerRowIdx === 0
-      ? 'Cabecera detectada en la fila 1.'
-      : `Cabecera detectada en la fila ${headerRowIdx + 1} (se ignoraron ${headerRowIdx} fila(s) de encabezado previo).`;
-
-    notifyEditor(
-  `Archivo cargado: ${file.name}\n${filaInfo}\n\n` +
-  `Solo se pueden modificar columnas de evaluación ` +
-  `(Q1, P1, TAREA, PRY, NOTA, REP…).\n` +
-  `Nombres y apellidos son de solo lectura.\n\n` +
-  `Enter → guardar y bajar\n↑ ↓ → navegar filas`,
-  'positive', 7000
-);
-  } catch (err) {
-    console.error(err);
-    notifyEditor('No se pudo leer el archivo:\n' + err.message, 'negative');
-  }
-}
-
 function pickWithInput() {
   return new Promise(resolve => {
     const input = document.createElement('input');
@@ -1628,64 +1555,17 @@ async function generarNotas() {
 }
 
 
-
 /* ============================================================
    EVENTOS
    ============================================================ */
-$('btn-cargar').addEventListener('click', cargarArchivo);
+$('btn-cargar').addEventListener('click', (e) => {
+  e.preventDefault();
+  cargarArchivo();
+});
+
 $('btn-guardar').addEventListener('click', guardarCambio);
 $('btn-notas').addEventListener('click', generarNotas);
 $('combo-cols').addEventListener('change', actualizarVistaEditor);
-
-// NUEVO: Escuchar cuando se marca/desmarca la casilla de NOTA y REP
-const chkNotaRep = $('chk-nota-rep');
-if (chkNotaRep) {
-  chkNotaRep.addEventListener('change', () => {
-    if (!editorState.workbook) return; // Si no hay archivo cargado, no hace nada
-
-    // 1. Guardar el nuevo estado del checkbox
-    editorState.isNotaRep = chkNotaRep.checked;
-
-    // 2. Volver a filtrar las columnas para el combo de "Columna a modificar"
-    const colCedulaIdx = editorState.colCedulaIdx;
-    const colModificables = editorState.headers.filter((h, i) => {
-      if (i === colCedulaIdx) return false;
-      const n = normalizeHeader(h);
-      if (!n) return false;
-      if (isComputedColumn(h)) return false;
-      if (EVAL_HEADER_RE.test(n)) return true;
-      if (editorState.isNotaRep && NOTA_REP_RE.test(n)) return true; // Depende de la casilla
-      return false;
-    });
-
-    // 3. Actualizar el Combo en el HTML
-    const combo = $('combo-cols');
-    const currentVal = combo.value;
-    combo.innerHTML = '';
-    colModificables.forEach(c => {
-      const opt = document.createElement('option');
-      opt.value = c;
-      opt.textContent = c;
-      combo.appendChild(opt);
-    });
-
-    // Mantener la selección anterior si sigue existiendo
-    if (colModificables.includes(currentVal)) combo.value = currentVal;
-    else if (colModificables.length) combo.value = colModificables[0];
-
-    // 4. Volver a generar la tabla de calificaciones con o sin NOTA/REP
-    populateFromEditor();
-    if (editorState.rows.length) {
-      actualizarVistaEditor();
-    }
-
-    // 5. Notificar al usuario
-    notifyEditor(
-      `Columnas NOTA y REP ${editorState.isNotaRep ? 'ACTIVADAS (Peso = 20)' : 'IGNORADAS'}.`,
-      'positive', 3000
-    );
-  });
-}
 
 $('entry-valor').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') { e.preventDefault(); guardarYAvanzar(); }
@@ -1703,10 +1583,6 @@ window.addEventListener('focus', () => {
 initTheme();
 renderTable();
 
-/**
- * Los handlers inline (`onclick`, `oninput`) del HTML resuelven contra `window`.
- * Solo exponemos lo que el HTML necesita.
- */
 Object.assign(window, {
   toggleTheme,
   exportToExcel,
@@ -1719,5 +1595,8 @@ Object.assign(window, {
   clearGrades,
   resetExample,
   confirmAddEval,
-  cargarArchivo
+  removeEvaluation,
+  cargarArchivo,
+  guardarCambio,
+  generarNotas
 });

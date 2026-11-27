@@ -42,10 +42,10 @@
           </svg>
         </div>
         <div>
-          <h1 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight">Planilla Dinámica de
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight">Planilla de
             Calificaciones</h1>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Vista previa interactiva · Editor masivo · Reportes
-            imprimibles <span class="font-mono text-indigo-600 dark:text-indigo-400">.xlsx</span></p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Vista previa interactiva<span
+              class="font-mono text-indigo-600 dark:text-indigo-400"></span></p>
         </div>
       </div>
 
@@ -112,13 +112,9 @@
               class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Nota
               Mínima Aprobatoria</label>
             <input id="course-pass" type="number" step="0.5" min="0" value="9.5" oninput="recalculateAll()"
-  class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/80 focus:bg-white dark:focus:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition" />
-
-
-            </div>
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/80 focus:bg-white dark:focus:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition" />
+          </div>
         </div>
-        <div id="weight-badge"
-          class="flex items-center gap-2.5 px-4 py-2.5 rounded-xl border text-sm font-medium transition shrink-0"></div>
       </div>
     </section>
 
@@ -128,36 +124,26 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div class="flex items-center gap-2">
           <span
-            class="px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-mono text-xs font-bold">XLSX</span>
+            class="px-2 py-0.5 rounded-md bg-green-100 dark:bg-green-950 text-green-700 dark:text-green-300 font-mono text-xs font-bold">XLSX</span>
           <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Editor de Registros · Reportes Imprimibles
           </h2>
         </div>
-                <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <button id="btn-notas"
             class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/70 dark:hover:bg-indigo-900/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/80 text-xs sm:text-sm font-semibold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             disabled>
             <span>🖨️</span> Notas
           </button>
-          <!-- EL BOTÓN DE ASISTENCIAS FUE ELIMINADO DE AQUÍ -->
         </div>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <!-- Carga y columna -->
-        <!-- Carga y columna -->
         <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
-
-          <!-- Botón de cargar (solo debe haber UNO) -->
           <button id="btn-cargar"
             class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
-            <span>📁</span> Seleccionar .xlsx
+            <span>📁</span> Importar .xlsx
           </button>
-
-          <!-- Checkbox para NOTA y REP -->
-          <label class="flex items-center gap-2 mt-3 text-[11px] font-semibold text-slate-600 dark:text-slate-400 cursor-pointer">
-            <input type="checkbox" id="chk-nota-rep" class="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500 dark:bg-slate-800">
-            Documento con NOTA y REP (Peso = 20)
-          </label>
 
           <label
             class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-4 mb-1.5">Columna
@@ -174,8 +160,10 @@
           class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 flex flex-col items-center text-center">
           <div class="text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-500">Estudiante
             actual</div>
-          <div id="lbl-cedula" class="text-2xl font-black text-indigo-600 dark:text-indigo-400 mt-1 mb-0.5">Cédula: ---</div>
-<div id="lbl-nombre-actual" class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2 truncate max-w-[250px]"></div>
+          <div id="lbl-cedula" class="text-2xl font-black text-indigo-600 dark:text-indigo-400 mt-1 mb-0.5">Cédula: ---
+          </div>
+          <div id="lbl-nombre-actual"
+            class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2 truncate max-w-[250px]"></div>
           <label
             class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-2 mb-1.5">Valor
             de la celda</label>
@@ -225,26 +213,36 @@
           Agregar Estudiante
         </button>
       </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <button onclick="clearGrades()"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70 text-xs sm:text-sm font-medium transition cursor-pointer"
-          title="Vacía las notas para descargar la hoja como plantilla limpia">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2">
-            <path d="M20 20H7L3 16C2 15 2 13 3 12L13 2L22 11L20 20Z"></path>
-            <line x1="17" y1="17" x2="11" y2="11"></line>
-          </svg>
-          Limpiar Notas
-        </button>
-        <button onclick="resetExample()"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium transition cursor-pointer">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2">
-            <polyline points="1 4 1 10 7 10"></polyline>
-            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
-          </svg>
-          Restaurar Ejemplo
-        </button>
+
+      <!-- AQUÍ ESTÁ EL BADGE Y EL MENÚ DE OPCIONES AGRUPADOS -->
+      <div class="flex items-center gap-3">
+        <div id="weight-badge" class="flex items-center"></div>
+
+        <div class="relative">
+          <details class="group">
+            <summary
+              class="list-none inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium transition cursor-pointer">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="1"></circle>
+                <circle cx="12" cy="5" r="1"></circle>
+                <circle cx="12" cy="19" r="1"></circle>
+              </svg>
+              Más opciones
+            </summary>
+            <div
+              class="absolute right-0 mt-2 w-56 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg z-50 overflow-hidden">
+              <button onclick="clearGrades()"
+                class="w-full text-left px-4 py-3 text-xs font-medium text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/50 transition border-b border-slate-100 dark:border-slate-800 flex items-center gap-2">
+                <span>🧹</span> Limpiar todas las notas
+              </button>
+              <button onclick="resetExample()"
+                class="w-full text-left px-4 py-3 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition flex items-center gap-2">
+                <span>🔄</span> Restaurar datos de ejemplo
+              </button>
+            </div>
+          </details>
+        </div>
       </div>
     </section>
 
@@ -260,20 +258,17 @@
           <span class="text-slate-400 dark:text-slate-600">·</span>
           <span>Haz clic en encabezados, pesos, escalas o notas para editarlos</span>
         </div>
-<div class="flex items-center gap-3">
-  <div id="pagination-controls" class="hidden flex items-center gap-2">
-    <button id="btn-prev-page" onclick="prevPage()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
-      ← Anteriores
-    </button>
-    <span id="pagination-label" class="text-xs text-slate-500 font-mono"></span>
-    <button id="btn-next-page" onclick="nextPage()" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/70 dark:hover:bg-indigo-900/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/80 text-xs font-semibold transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
-      Siguientes →
-    </button>
-  </div>
-  <div class="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-    Filas 2–3: Parámetros fijos ($)
-  </div>
-</div>
+        <div class="flex items-center gap-3">
+          <div id="pagination-controls" class="hidden flex items-center gap-2">
+            <button id="btn-prev-page" onclick="prevPage()"
+              class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+              ← Anteriores
+            </button>
+            <span id="pagination-label" class="text-xs text-slate-500 font-mono"></span>
+            <button id="btn-next-page" onclick="nextPage()"
+              class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/70 dark:hover:bg-indigo-900/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/80 text-xs font-semibold transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+              Siguientes →
+            </button>
           </div>
         </div>
       </div>
@@ -290,40 +285,41 @@
     </section>
 
     <!-- Panel de fórmulas -->
-    <section
-      class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-5 transition-colors duration-200">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+    <!-- Panel didáctico de fórmulas (Colapsable) -->
+    <details
+      class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm transition-colors duration-200 group">
+      <summary
+        class="px-5 py-4 cursor-pointer flex items-center justify-between text-sm font-bold text-slate-800 dark:text-slate-100 select-none outline-none">
         <div class="flex items-center gap-2">
           <span
-            class="px-2 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-mono text-xs font-bold">fx</span>
-          <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Fórmulas activas incrustadas en el .xlsx
-            (Fila 4 · Primer estudiante)</h2>
+            class="px-2 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-transparent dark:border-indigo-800/70 font-mono text-xs font-bold">fx</span>
+          Ver fórmulas de Excel (Avanzado)
         </div>
-        <span class="text-xs text-slate-500 dark:text-slate-400">Referencias absolutas (<code
-            class="font-mono text-indigo-600 dark:text-indigo-400">$</code>) → filas 2 y 3</span>
+        <span class="text-slate-400 group-open:rotate-180 transition-transform">▼</span>
+      </summary>
+      <div class="p-4 sm:p-5 border-t border-slate-200 dark:border-slate-800">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
+            <div class="font-semibold text-slate-500 dark:text-slate-400 mb-1">Nota Final Ponderada (<span
+                id="fx-final-cell" class="font-mono text-slate-700 dark:text-slate-200">H4</span>)</div>
+            <code id="fx-final-code"
+              class="font-mono text-indigo-700 dark:text-indigo-400 break-all block leading-relaxed"></code>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
+            <div class="font-semibold text-slate-500 dark:text-slate-400 mb-1">Definitiva Redondeada (<span
+                id="fx-round-cell" class="font-mono text-slate-700 dark:text-slate-200">I4</span>)</div>
+            <code id="fx-round-code"
+              class="font-mono text-emerald-700 dark:text-emerald-400 break-all block leading-relaxed"></code>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
+            <div class="font-semibold text-slate-500 dark:text-slate-400 mb-1">Estado de Aprobación (<span
+                id="fx-status-cell" class="font-mono text-slate-700 dark:text-slate-200">J4</span>)</div>
+            <code id="fx-status-code"
+              class="font-mono text-slate-800 dark:text-slate-200 break-all block leading-relaxed"></code>
+          </div>
+        </div>
       </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 text-xs">
-        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
-          <div class="font-semibold text-slate-500 dark:text-slate-400 mb-1">Nota Final Ponderada (<span
-              id="fx-final-cell" class="font-mono text-slate-700 dark:text-slate-200">H4</span>)</div>
-          <code id="fx-final-code"
-            class="font-mono text-indigo-700 dark:text-indigo-400 break-all block leading-relaxed"></code>
-        </div>
-        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
-          <div class="font-semibold text-slate-500 dark:text-slate-400 mb-1">Definitiva Redondeada (<span
-              id="fx-round-cell" class="font-mono text-slate-700 dark:text-slate-200">I4</span>)</div>
-          <code id="fx-round-code"
-            class="font-mono text-emerald-700 dark:text-emerald-400 break-all block leading-relaxed"></code>
-        </div>
-        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
-          <div class="font-semibold text-slate-500 dark:text-slate-400 mb-1">Estado de Aprobación (<span
-              id="fx-status-cell" class="font-mono text-slate-700 dark:text-slate-200">J4</span>)</div>
-          <code id="fx-status-code"
-            class="font-mono text-slate-800 dark:text-slate-200 break-all block leading-relaxed"></code>
-        </div>
-      </div>
-    </section>
+    </details>
   </main>
 
   <!-- Área de impresión -->
@@ -341,20 +337,30 @@
       <span id="toast-message">Listo</span>
     </div>
   </div>
-<!-- Modal Agregar Evaluación -->
-<div id="modal-eval" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center">
-  <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl shadow-xl w-80 border border-slate-200 dark:border-slate-700">
-    <h3 class="font-bold mb-4 text-lg text-slate-800 dark:text-slate-100">Nueva Evaluación</h3>
-    <label class="block text-xs font-semibold text-slate-500 mb-1">Nombre</label>
-    <input id="modal-eval-name" type="text" class="w-full mb-3 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-indigo-500/30 text-sm" placeholder="Ej: Parcial 3" />
-    <label class="block text-xs font-semibold text-slate-500 mb-1">Peso (Ponderación)</label>
-    <input id="modal-eval-weight" type="number" step="0.5" class="w-full mb-5 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-indigo-500/30 text-sm" placeholder="Ej: 20" />
-    <div class="flex justify-end gap-2">
-      <button onclick="document.getElementById('modal-eval').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-sm font-medium transition cursor-pointer">Cancelar</button>
-      <button onclick="confirmAddEval()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold shadow-sm transition cursor-pointer">Aceptar</button>
+
+  <!-- Modal Agregar Evaluación -->
+  <div id="modal-eval"
+    class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center">
+    <div
+      class="bg-white dark:bg-slate-900 p-5 rounded-2xl shadow-xl w-80 border border-slate-200 dark:border-slate-700">
+      <h3 class="font-bold mb-4 text-lg text-slate-800 dark:text-slate-100">Nueva Evaluación</h3>
+      <label class="block text-xs font-semibold text-slate-500 mb-1">Nombre</label>
+      <input id="modal-eval-name" type="text"
+        class="w-full mb-3 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-indigo-500/30 text-sm"
+        placeholder="Ej: Parcial 3" />
+      <label class="block text-xs font-semibold text-slate-500 mb-1">Peso (Ponderación)</label>
+      <input id="modal-eval-weight" type="number" step="0.5"
+        class="w-full mb-5 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-indigo-500/30 text-sm"
+        placeholder="Ej: 20" />
+      <div class="flex justify-end gap-2">
+        <button onclick="document.getElementById('modal-eval').classList.add('hidden')"
+          class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-sm font-medium transition cursor-pointer">Cancelar</button>
+        <button onclick="confirmAddEval()"
+          class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold shadow-sm transition cursor-pointer">Aceptar</button>
+      </div>
     </div>
   </div>
-</div>
+
   <script src="js/main.js"></script>
 </body>
 
