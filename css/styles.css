@@ -186,3 +186,42 @@ html.dark .sticky-col-shadow {
   flex-shrink: 0 !important;
   margin-left: 0.25rem;
 }
+
+.social {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.social a {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #94a3b8;
+  text-decoration: none;
+  transition: color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+
+.social a:hover {
+  color: #ffffff;
+  background: rgba(99, 102, 241, 0.22);
+  transform: translateY(-1px);
+}
+
+.social a:focus-visible {
+  outline: 2px solid #818cf8;
+  outline-offset: 2px;
+}
+
+.social a svg {
+  width: 18px;
+  height: 18px;
+}
