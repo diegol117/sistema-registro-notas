@@ -3,9 +3,6 @@
 /* ============================================================
    UTILIDADES COMPARTIDAS
    ============================================================ */
-
-
-
 const $ = (id) => document.getElementById(id);
 const escapeHtml = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -13,6 +10,7 @@ const escapeHtml = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({
 
 function showToast(msg, type = 'success') {
   const toast = $('toast');
+  if (!toast) return;
   $('toast-message').textContent = msg;
   $('toast-icon').textContent = type === 'success' ? '✔' : type === 'error' ? '✖' : 'ℹ';
   $('toast-icon').className = type === 'success' ? 'text-emerald-400'
@@ -25,10 +23,12 @@ function showToast(msg, type = 'success') {
 }
 
 function notifyEditor(msg, type = 'info', ms = 4500) {
+  const container = $('notifications');
+  if (!container) return;
   const div = document.createElement('div');
   div.className = `notif ${type}`;
   div.textContent = msg;
-  $('notifications').appendChild(div);
+  container.appendChild(div);
   setTimeout(() => div.remove(), ms);
 }
 
@@ -37,6 +37,7 @@ function isEmpty(v) {
   const s = String(v).trim();
   return s === '' || s.toLowerCase() === 'nan';
 }
+
 function toNumber(raw) {
   if (raw === null || raw === undefined) return null;
   const s = String(raw).trim();
@@ -44,6 +45,7 @@ function toNumber(raw) {
   const n = Number(s.replace(',', '.'));
   return Number.isFinite(n) ? n : null;
 }
+
 function coerceInputValue(str) {
   if (str === null || str === undefined) return '';
   const s = String(str);
@@ -53,10 +55,12 @@ function coerceInputValue(str) {
   if (Number.isFinite(n)) return n;
   return s;
 }
+
 function cellToString(v) {
   if (v === null || v === undefined) return '';
   return String(v);
 }
+
 function formatearCelda(v) {
   if (isEmpty(v)) return '';
   const n = toNumber(v);
@@ -71,6 +75,7 @@ function updateThemeUI(isDark) {
   const sunIcon  = $('icon-sun');
   const moonIcon = $('icon-moon');
   const label    = $('theme-label');
+  if (!sunIcon || !moonIcon || !label) return;
   if (isDark) {
     sunIcon.classList.remove('hidden');
     moonIcon.classList.add('hidden');
@@ -105,15 +110,17 @@ function toggleTheme() {
 /* ============================================================
    ESTADO · PLANILLA INTERACTIVA
    ============================================================ */
+const NC_FLOOR = 4.00;
+const ROWS_PER_PAGE = 5;
+let currentPage = 0;
 
 const appState = {
-
   course: { name: 'Elementos Discretos I - Sección 01', max: 20, pass: 9.5 },
   evaluations: [
-    { id: 'e1', name: 'Eval 1', weight: 5, scale: 20 }, // <--- Cambiar aquí
-    { id: 'e2', name: 'Eval 2', weight: 5, scale: 20 }, // <--- Cambiar aquí
-    { id: 'e3', name: 'Eval 3', weight: 5, scale: 20 }, // <--- Cambiar aquí
-    { id: 'e4', name: 'Eval 4', weight: 5, scale: 20 }, // <--- Cambiar aquí
+    { id: 'e1', name: 'Eval 1', weight: 5, scale: 20 },
+    { id: 'e2', name: 'Eval 2', weight: 5, scale: 20 },
+    { id: 'e3', name: 'Eval 3', weight: 5, scale: 20 },
+    { id: 'e4', name: 'Eval 4', weight: 5, scale: 20 },
   ],
   students: [
     { id: 's1', cedula: '28123456', name: 'María González',  grades: { e1: 18, e2: 16, e3: 15, e4: 17 } },
@@ -122,8 +129,7 @@ const appState = {
     { id: 's4', cedula: '29222333', name: 'Carlos Pérez',    grades: { e1: 8,  e2: 9,  e3: 11, e4: 7  } },
   ],
 };
-let currentPage = 0;
-const ROWS_PER_PAGE = 5;
+
 /* ============================================================
    ESTADO · EDITOR DE REGISTROS
    ============================================================ */
@@ -142,51 +148,60 @@ const editorState = {
   currentIndex: 0,
   modifications: new Map(),
   layout: null,
-  metaRowCount: 0,   // ← filas "Escala/Peso" detectadas
-  metaScales: {},    // ← { [colIdx]: scale }
-  metaWeights: {},   // ← { [colIdx]: weight }
+  metaRowCount: 0,
+  metaScales: {},
+  metaWeights: {},
 };
 
 /* ============================================================
-   TABLA INTERACTIVA · RENDERIZADO
+   CÁLCULOS Y TABLA INTERACTIVA · RENDERIZADO
    ============================================================ */
 function computeFinal(student) {
   let weightedSum = 0;
   let weightSum = 0;
+  const maxCourse = Number(appState.course.max) || 20;
+
   for (const ev of appState.evaluations) {
     const weight = Number(ev.weight) || 0;
-    weightSum += weight; // Se suma SIEMPRE el peso, igual que en Excel
+    weightSum += weight;
 
     const g = student.grades[ev.id];
-    if (g === undefined || g === null || g === '') continue; // Si está vacía, suma 0 puntos
+    if (g === undefined || g === null || g === '') continue;
 
-    const num = Number(g);
-    if (!Number.isFinite(num)) continue;
+    const num = toNumber(g);
+    if (num === null) continue;
 
-    const scale = Number(ev.scale) || appState.course.max || 20;
+    const scale = Number(ev.scale) || maxCourse;
     weightedSum += (num / scale) * weight;
   }
   if (weightSum === 0) return 0;
-  return (weightedSum / weightSum) * appState.course.max;
+  return (weightedSum / weightSum) * maxCourse;
 }
-function roundDef(n) { return Math.round(n); } // Definitiva → entero
+
+function roundDef(n) {
+  return Math.round(n + Number.EPSILON);
+}
+
 function computeEstado(note) {
   const pass = Number(appState.course.pass) || 9.5;
-  if (note >= pass)    return 'Aprobado';
+  if (note >= pass)     return 'Aprobado';
   if (note >= NC_FLOOR) return 'Reprobado';
   return 'NC';
 }
+
 function renderTable() {
   renderHead();
   renderBody();
   renderFoot();
   updateFormulasPanel();
   updateWeightBadge();
-  $('sheet-title-preview').textContent = appState.course.name || 'Sin título';
+  const preview = $('sheet-title-preview');
+  if (preview) preview.textContent = appState.course.name || 'Sin título';
 }
 
 function renderHead() {
   const head = $('table-head');
+  if (!head) return;
   head.innerHTML = '';
 
   const thBase = 'px-3 py-2 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 border-b border-r border-slate-200 dark:border-slate-700';
@@ -194,7 +209,6 @@ function renderHead() {
   // FILA 1: Encabezados principales
   const tr1 = document.createElement('tr');
 
-  // Ajustamos el ancho de la columna Número
   ['Número', 'ESTUDIANTE'].forEach((h, i) => {
     const th = document.createElement('th');
     th.textContent = h;
@@ -204,39 +218,38 @@ function renderHead() {
 
   appState.evaluations.forEach((ev, idx) => {
     const th = document.createElement('th');
-    th.className = thBase + ' text-center min-w-[100px] relative group';
+    th.className = thBase + ' text-center min-w-[130px] group';
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'flex items-center justify-between gap-1.5 min-w-0';
 
     const span = document.createElement('span');
     span.contentEditable = 'true';
     span.textContent = ev.name;
-    span.className = 'outline-none focus:bg-indigo-100 dark:focus:bg-indigo-950 px-1 rounded uppercase';
+    span.className = 'flex-1 min-w-0 outline-none focus:bg-indigo-100 dark:focus:bg-indigo-950 px-1 rounded uppercase break-words text-center';
     span.addEventListener('input', () => {
-      ev.name = span.textContent || '';
+      ev.name = span.textContent.trim() || '';
       updateFormulasPanel();
     });
-    th.appendChild(span);
 
-    // BOTÓN X: Siempre visible
     const btnX = document.createElement('button');
+    btnX.type = 'button';
     btnX.innerHTML = '×';
-    btnX.className = 'absolute right-2 top-1/2 -translate-y-1/2 text-rose-500/40 hover:text-rose-600 hover:bg-rose-100 dark:hover:bg-rose-950/50 rounded-full w-6 h-6 flex items-center justify-center transition-all duration-200 font-bold text-lg cursor-pointer z-10';
+    btnX.className = 'shrink-0 text-rose-500/60 hover:text-rose-600 hover:bg-rose-100 dark:hover:bg-rose-950/50 rounded-full w-6 h-6 flex items-center justify-center transition-all duration-200 font-bold text-lg leading-none cursor-pointer';
     btnX.title = 'Eliminar esta evaluación';
 
     btnX.onclick = (e) => {
       e.preventDefault();
       e.stopPropagation();
-      if (appState.evaluations.length <= 1) {
-        showToast('Debe haber al menos una evaluación.', 'error');
-        return;
-      }
       removeEvaluation(idx);
     };
-    th.appendChild(btnX);
 
+    wrapper.appendChild(span);
+    wrapper.appendChild(btnX);
+    th.appendChild(wrapper);
     tr1.appendChild(th);
   });
 
-  // Cambiamos NOTA FINAL por ACUMULADO
   ['ACUMULADO', 'DEFINITIVA', 'ESTADO'].forEach(h => {
     const th = document.createElement('th');
     th.textContent = h;
@@ -245,13 +258,13 @@ function renderHead() {
   });
   head.appendChild(tr1);
 
-  // FILA 2: Pesos (Tema Morado / Índigo)
+  // FILA 2: Pesos
   const tr2 = document.createElement('tr');
   tr2.className = 'bg-indigo-50/30 dark:bg-indigo-950/20 border-b-2 border-slate-300 dark:border-slate-600';
 
   const thW = document.createElement('th');
   thW.colSpan = 2;
-  thW.innerHTML = '<div class="flex items-center justify-between px-3 py-1 text-[15px] font-bold text-indigo-600 dark:text-indigo-400"><span>Ponderación (pts)</span><span class="bg-indigo-100 dark:bg-indigo-900 text-indigo-600 dark:text-indigo-300 px-1.5 rounded"></span></div>';
+  thW.innerHTML = '<div class="flex items-center justify-between px-3 py-1 text-[14px] font-bold text-indigo-600 dark:text-indigo-400"><span>Ponderación (pts)</span></div>';
   thW.className = 'border-r border-indigo-200/50 dark:border-indigo-900/50';
   tr2.appendChild(thW);
 
@@ -263,6 +276,7 @@ function renderHead() {
     input.step = '0.5';
     input.min = '0';
     input.value = ev.weight;
+    input.ariaLabel = `Ponderación de ${ev.name}`;
     input.className = 'w-16 mx-auto block text-center font-bold text-indigo-900 dark:text-indigo-200 bg-white dark:bg-slate-900 border border-indigo-300 dark:border-indigo-700 rounded-lg py-1 px-2 focus:outline-none focus:ring-2 focus:ring-indigo-500/50';
     input.addEventListener('input', () => {
       ev.weight = parseFloat(input.value) || 0;
@@ -280,31 +294,41 @@ function renderHead() {
   const tdMinAp = document.createElement('td');
   tdMinAp.colSpan = 2;
   tdMinAp.className = 'py-1.5 px-2 text-right text-[11px] font-medium text-indigo-700 dark:text-indigo-300 border-indigo-200/50 dark:border-indigo-900/50 bg-indigo-100/50 dark:bg-indigo-900/30';
-  tdMinAp.innerHTML = '<span class="mr-2">Mín. Aprob:</span> <span id="param-pass-display" class="font-bold text-indigo-600 dark:text-indigo-400 text-sm">10</span>';
+  tdMinAp.innerHTML = `<span class="mr-2">Mín. Aprob:</span> <span id="param-pass-display" class="font-bold text-indigo-600 dark:text-indigo-400 text-sm">${appState.course.pass}</span>`;
   tr2.appendChild(tdMinAp);
 
   head.appendChild(tr2);
+  syncHeaderTotals();
 }
+
+function syncHeaderTotals() {
+  const totalWeight = appState.evaluations.reduce((s, ev) => s + (Number(ev.weight) || 0), 0);
+  const elTotal = $('param-total-weight');
+  const elPass  = $('param-pass-display');
+  if (elTotal) elTotal.textContent = Number.isInteger(totalWeight) ? `${totalWeight} pts` : `${totalWeight.toFixed(2)} pts`;
+  if (elPass)  elPass.textContent  = String(appState.course.pass);
+}
+
 function renderBody() {
   const tbody = $('table-body');
+  if (!tbody) return;
   tbody.innerHTML = '';
 
   const start = currentPage * ROWS_PER_PAGE;
   const end = start + ROWS_PER_PAGE;
   const visible = appState.students.slice(start, end);
+  const maxCourse = Number(appState.course.max) || 20;
 
   visible.forEach((s, idx) => {
     const tr = document.createElement('tr');
     tr.dataset.rowId = s.id;
     tr.className = 'hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors border-b border-slate-200 dark:border-slate-800';
 
-    // ID (001, 002...) - Cuadrado más pequeño
     const tdNum = document.createElement('td');
     tdNum.textContent = String(start + idx + 1).padStart(3, '0');
     tdNum.className = 'px-1 py-3 text-center text-[10px] font-mono text-slate-500 dark:text-slate-400 border-r border-slate-200 dark:border-slate-800 w-12 min-w-[3rem]';
     tr.appendChild(tdNum);
 
-    // Estudiante (Cédula y Nombre)
     const tdName = document.createElement('td');
     tdName.className = 'px-4 py-3 text-left border-r border-slate-200 dark:border-slate-800';
     tdName.innerHTML = `
@@ -313,20 +337,33 @@ function renderBody() {
     `;
     tr.appendChild(tdName);
 
-    // Inputs de Notas
     appState.evaluations.forEach(ev => {
       const td = document.createElement('td');
       td.className = 'px-2 py-2 text-center border-r border-slate-200 dark:border-slate-800';
 
       const input = document.createElement('input');
       input.type = 'text';
+      input.inputMode = 'decimal';
       input.value = s.grades[ev.id] ?? '';
-      input.className = 'w-14 mx-auto block text-center font-bold text-sm text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/50';
+      input.ariaLabel = `Nota ${ev.name} de ${s.name}`;
+
+      const applyGradeStyle = (rawVal) => {
+        const num = toNumber(rawVal);
+        const scale = Number(ev.scale) || maxCourse;
+        const isOut = rawVal !== '' && num !== null && (num > scale || num < 0);
+        input.className = isOut
+          ? 'w-14 mx-auto block text-center font-bold text-sm text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/60 border border-rose-400 dark:border-rose-700 rounded-xl py-1.5 focus:outline-none focus:ring-2 focus:ring-rose-500/40'
+          : 'w-14 mx-auto block text-center font-bold text-sm text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/50';
+      };
+
+      applyGradeStyle(input.value);
 
       input.addEventListener('input', () => {
         const raw = input.value.trim();
-        const val = raw === '' ? '' : (Number(raw) || raw);
+        const num = toNumber(raw);
+        const val = raw === '' ? '' : (num !== null ? num : raw);
         s.grades[ev.id] = val;
+        applyGradeStyle(raw);
         syncGradeToEditor(s, ev.id, val);
         updateComputedCells();
         renderFoot();
@@ -335,19 +372,16 @@ function renderBody() {
       tr.appendChild(td);
     });
 
-    // Acumulado
     const tdFinal = document.createElement('td');
     tdFinal.dataset.finalFor = s.id;
     tdFinal.className = 'px-3 py-3 text-center text-sm font-bold text-indigo-600 dark:text-indigo-400 border-r border-slate-200 dark:border-slate-800';
     tr.appendChild(tdFinal);
 
-    // Definitiva
     const tdDef = document.createElement('td');
     tdDef.dataset.defFor = s.id;
     tdDef.className = 'px-3 py-3 text-center text-sm font-bold border-r border-slate-200 dark:border-slate-800';
     tr.appendChild(tdDef);
 
-    // Estado
     const tdEstado = document.createElement('td');
     tdEstado.dataset.estadoFor = s.id;
     tdEstado.className = 'px-3 py-3 text-center text-xs font-semibold';
@@ -359,13 +393,14 @@ function renderBody() {
   updateComputedCells();
   updatePagination();
 }
+
 function updateComputedCells() {
   appState.students.forEach(s => {
     const row = document.querySelector(`tr[data-row-id="${s.id}"]`);
     if (!row) return;
 
-    const f = computeFinal(s);   // ← ¡IMPORTANTE! declara f primero
-    const d = roundDef(f);       // Definitiva entera
+    const f = computeFinal(s);
+    const d = roundDef(f);
     const estado = computeEstado(d);
     const isAprob  = estado === 'Aprobado';
     const isReprob = estado === 'Reprobado';
@@ -375,8 +410,8 @@ function updateComputedCells() {
 
     const defEl = row.querySelector(`[data-def-for="${s.id}"]`);
     if (defEl) {
-      defEl.textContent = String(d);            // entero, sin decimales
-      defEl.className = 'px-3 py-2 text-center text-xs font-mono font-bold ' +
+      defEl.textContent = String(d);
+      defEl.className = 'px-3 py-2 text-center text-xs font-mono font-bold border-r border-slate-200 dark:border-slate-800 ' +
         (isAprob  ? 'text-emerald-600 dark:text-emerald-400'
        : isReprob ? 'text-amber-600 dark:text-amber-400'
        :            'text-rose-600 dark:text-rose-400');
@@ -394,8 +429,10 @@ function updateComputedCells() {
     }
   });
 }
+
 function renderFoot() {
   const tfoot = $('table-foot');
+  if (!tfoot) return;
   tfoot.innerHTML = '';
 
   // --- FILA 1: PROMEDIO DEL GRUPO ---
@@ -410,7 +447,7 @@ function renderFoot() {
 
   appState.evaluations.forEach(ev => {
     const td = document.createElement('td');
-    const vals = appState.students.map(s => Number(s.grades[ev.id])).filter(Number.isFinite);
+    const vals = appState.students.map(s => toNumber(s.grades[ev.id])).filter(v => v !== null);
     td.textContent = vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2) : '—';
     td.className = 'px-3 py-2 text-center font-bold text-slate-700 dark:text-slate-300 text-sm';
     trAvg.appendChild(td);
@@ -449,8 +486,8 @@ function renderFoot() {
 
   appState.evaluations.forEach(ev => {
     const td = document.createElement('td');
-    const vals = appState.students.map(s => Number(s.grades[ev.id])).filter(Number.isFinite);
-    td.textContent = vals.length ? Math.max(...vals) : '—';
+    const vals = appState.students.map(s => toNumber(s.grades[ev.id])).filter(v => v !== null);
+    td.textContent = vals.length ? formatearCelda(Math.max(...vals)) : '—';
     td.className = 'px-3 py-2 text-center font-bold text-slate-700 dark:text-slate-300 text-sm';
     trMax.appendChild(td);
   });
@@ -474,25 +511,27 @@ function renderFoot() {
 
   tfoot.appendChild(trMax);
 }
+
 function updateWeightBadge() {
   const total = appState.evaluations.reduce((s, ev) => s + (Number(ev.weight) || 0), 0);
   const max = Number(appState.course.max) || 20;
-  const ok = Math.abs(total - max) < 0.01; // Verifica si suma exactamente el máximo (ej. 20)
+  const ok = Math.abs(total - max) < 0.01;
+  const totalFmt = Number.isInteger(total) ? total : total.toFixed(2);
 
   const badge = $('weight-badge');
+  if (!badge) return;
 
   if (ok) {
-    // ESTADO VERDE: Ponderación exacta
     badge.innerHTML = `<span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
-      <span class="text-emerald-700 dark:text-emerald-400">Ponderación exacta: ${total} / ${max} pts</span>`;
+      <span class="text-emerald-700 dark:text-emerald-400">Ponderación exacta: ${totalFmt} / ${max} pts</span>`;
     badge.className = 'flex items-center gap-2.5 px-4 py-2.5 rounded-xl border text-sm font-semibold transition shrink-0 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800';
   } else {
-    // ESTADO NARANJA: Faltan o sobran puntos
     badge.innerHTML = `<span class="inline-block w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-      <span class="text-amber-700 dark:text-amber-400">Atención: Pesos suman ${total} / ${max} pts</span>`;
+      <span class="text-amber-700 dark:text-amber-400">Atención: Pesos suman ${totalFmt} / ${max} pts</span>`;
     badge.className = 'flex items-center gap-2.5 px-4 py-2.5 rounded-xl border text-sm font-semibold transition shrink-0 bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800';
   }
 }
+
 function colLetter(n) {
   let s = '';
   while (n > 0) {
@@ -512,20 +551,25 @@ function updateFormulasPanel() {
   const estadoCol = defCol + 1;
   const metaCol   = estadoCol + 2;
 
-  $('fx-final-cell').textContent  = colLetter(finalCol)  + '4';
-  $('fx-round-cell').textContent  = colLetter(defCol)    + '4';
-  $('fx-status-cell').textContent = colLetter(estadoCol) + '4';
+  const elFinalCell  = $('fx-final-cell');
+  const elRoundCell  = $('fx-round-cell');
+  const elStatusCell = $('fx-status-cell');
+  if (!elFinalCell || !elRoundCell || !elStatusCell) return;
 
-  const evalRange  = `${colLetter(firstEvalCol)}4:${colLetter(lastEvalCol)}4`;
-  const scaleRange = `${colLetter(firstEvalCol)}$2:${colLetter(lastEvalCol)}$2`;
-  const weightRange= `${colLetter(firstEvalCol)}$3:${colLetter(lastEvalCol)}$3`;
-  const maxCell  = `${colLetter(metaCol + 1)}$1`;
-  const passCell = `${colLetter(metaCol + 1)}$2`;
+  elFinalCell.textContent  = colLetter(finalCol)  + '4';
+  elRoundCell.textContent  = colLetter(defCol)    + '4';
+  elStatusCell.textContent = colLetter(estadoCol) + '4';
+
+  const evalRange   = `${colLetter(firstEvalCol)}4:${colLetter(lastEvalCol)}4`;
+  const scaleRange  = `${colLetter(firstEvalCol)}$2:${colLetter(lastEvalCol)}$2`;
+  const weightRange = `${colLetter(firstEvalCol)}$3:${colLetter(lastEvalCol)}$3`;
+  const maxCell     = `${colLetter(metaCol + 1)}$1`;
+  const passCell    = `${colLetter(metaCol + 1)}$2`;
 
   $('fx-final-code').textContent =
-    `=ROUND(SUMPRODUCT(${evalRange}/${scaleRange},${weightRange})*${maxCell}/SUM(${weightRange}),2)`;
+    `=IFERROR(ROUND(SUMPRODUCT(${evalRange}/${scaleRange},${weightRange})*${maxCell}/SUM(${weightRange}),2),0)`;
   $('fx-round-code').textContent =
-    `=ROUND(${colLetter(finalCol)}4,0)`;             // ← entero
+    `=ROUND(${colLetter(finalCol)}4,0)`;
   $('fx-status-code').textContent =
     `=IF(${colLetter(defCol)}4>=${passCell},"Aprobado",IF(${colLetter(defCol)}4>=${NC_FLOOR},"Reprobado","NC"))`;
 }
@@ -535,22 +579,25 @@ function updateFormulasPanel() {
    ============================================================ */
 function updateCourseMeta() {
   appState.course.name = $('course-name').value;
-  $('sheet-title-preview').textContent = appState.course.name;
+  $('sheet-title-preview').textContent = appState.course.name || 'Sin título';
 }
-function recalculateAll() {
-  appState.course.max = Number($('course-max').value) || 20;
-  appState.course.pass = Number($('course-pass').value) || 10;
 
-  // Forzar que la escala de todas las evaluaciones sea igual a la Nota Máxima del Curso
+function recalculateAll() {
+  appState.course.max  = Number($('course-max').value) || 20;
+  const rawPass        = Number($('course-pass').value);
+  appState.course.pass = Number.isFinite(rawPass) ? rawPass : 9.5;
+
   appState.evaluations.forEach(ev => {
     ev.scale = appState.course.max;
   });
 
+  syncHeaderTotals();
   updateComputedCells();
   renderFoot();
   updateFormulasPanel();
   updateWeightBadge();
 }
+
 function addEvaluation() {
   $('modal-eval-name').value = '';
   $('modal-eval-weight').value = '';
@@ -562,19 +609,21 @@ function confirmAddEval() {
   const name = $('modal-eval-name').value.trim();
   const weight = parseFloat($('modal-eval-weight').value) || 0;
   if (!name) {
-    alert('Por favor, ingresa un nombre para la evaluación.');
+    showToast('Ingresa un nombre para la evaluación.', 'error');
+    $('modal-eval-name').focus();
     return;
   }
   appState.evaluations.push({
     id: 'e' + Date.now(),
-    name: name,
-    weight: weight,
+    name,
+    weight,
     scale: appState.course.max
   });
   $('modal-eval').classList.add('hidden');
   renderTable();
-  showToast('Evaluación agregada');
+  showToast(`Evaluación "${name}" agregada`);
 }
+
 function removeEvaluation(idx) {
   if (appState.evaluations.length <= 1) {
     showToast('Debe haber al menos una evaluación.', 'error');
@@ -585,19 +634,23 @@ function removeEvaluation(idx) {
   renderTable();
   showToast(`Evaluación "${evName}" eliminada`);
 }
-// Permitir presionar "Enter" en los inputs del modal
+
 document.addEventListener('DOMContentLoaded', () => {
   const weightInput = $('modal-eval-weight');
   const nameInput = $('modal-eval-name');
-  if (weightInput) weightInput.addEventListener('keydown', e => { if(e.key === 'Enter') confirmAddEval(); });
-  if (nameInput) nameInput.addEventListener('keydown', e => { if(e.key === 'Enter') weightInput.focus(); });
+  if (weightInput) weightInput.addEventListener('keydown', e => { if (e.key === 'Enter') confirmAddEval(); });
+  if (nameInput) nameInput.addEventListener('keydown', e => { if (e.key === 'Enter') weightInput.focus(); });
 });
+
 function addStudent() {
   const grades = {};
   appState.evaluations.forEach(ev => { grades[ev.id] = ''; });
   appState.students.push({ id: 's' + Date.now(), cedula: '', name: 'Nuevo estudiante', grades });
+  currentPage = Math.max(0, Math.ceil(appState.students.length / ROWS_PER_PAGE) - 1);
   renderTable();
+  showToast('Estudiante agregado');
 }
+
 function clearGrades() {
   if (!confirm('¿Vaciar todas las notas? Se conservarán estudiantes y evaluaciones.')) return;
   appState.students.forEach(s => {
@@ -606,6 +659,7 @@ function clearGrades() {
   renderTable();
   showToast('Notas vaciadas · Modo plantilla');
 }
+
 function resetExample() {
   if (!confirm('¿Restaurar los datos de ejemplo?')) return;
   currentPage = 0;
@@ -635,35 +689,18 @@ function resetExample() {
   renderTable();
   showToast('Datos de ejemplo restaurados');
 }
+
 /* ============================================================
    INTEGRACIÓN EDITOR XLSX → TABLA INTERACTIVA
    ============================================================ */
 const EVAL_HEADER_RE = /^(q\d+|t\d+|p\d+|eval|tarea|pry|quiz|taller|parcial|proyecto|examen)/i;
-const NOTA_REP_RE = /^(nota\b|rep\b)/i; // Solo se usan si el checkbox está activo
-const NC_FLOOR = 4.00;
-function isMetadataColumn(h) {
-  const n = normalizeHeader(h).replace(/:\s*$/, '');
-  return /^(nota\s*m[aá]x(ima)?(\s*permitida)?|nota\s*aprob(atoria)?|m[ií]n(ima)?\s*aprob(atoria)?|asignatura|materia|curso|profesor|docente|periodo|per[ií]odo|secci[oó]n)$/.test(n);
-}
+const NOTA_REP_RE = /^(nota\b|rep\b)/i;
 
 function isComputedColumn(h) {
-  const n = normalizeHeader(h).replace(/:\s*$/, '');
-  if (isMetadataColumn(n)) return true;
+  const n = normalizeHeader(h);
   return /^(total|acumulado|definitiva|def|final|estado|promedio|observaci[oó]n|obs|nota final|nota definitiva)$/.test(n);
 }
-function extractMaxFromImportedColumn(headers, rows) {
-  const maxColIdx = headers.findIndex(h => {
-    const n = normalizeHeader(h).replace(/:\s*$/, '');
-    return /^(nota\s*m[aá]x(ima)?(\s*permitida)?|m[aá]x(ima)?)$/.test(n);
-  });
-  if (maxColIdx < 0) return null;
 
-  for (const r of rows) {
-    const val = toNumber(r[maxColIdx]);
-    if (val !== null && val > 0) return val;
-  }
-  return null;
-}
 function isNonDataColumn(h) {
   const n = normalizeHeader(h);
   return /^(id|#|n[°º]?|num|numero|número|nro|no)$/.test(n);
@@ -704,7 +741,6 @@ function buildLayoutFromHeaders() {
     if (!n) return;
     if (isComputedColumn(h) || isNonDataColumn(h)) return;
 
-    // Incluye evaluaciones normales y también NOTA/REP
     if (EVAL_HEADER_RE.test(n) || NOTA_REP_RE.test(n)) {
       gradeCols.push(i);
     }
@@ -712,6 +748,7 @@ function buildLayoutFromHeaders() {
 
   return { cedulaIdx: cIdx, nameIdx, apellidoIdx, fullNameIdx, gradeCols };
 }
+
 function findEvalWeight(scoreHeader) {
   const n = normalizeHeader(scoreHeader).replace(/\s+/g, '');
   if (!n) return null;
@@ -726,13 +763,14 @@ function findEvalWeight(scoreHeader) {
   }
   return null;
 }
+
 function populateFromEditor() {
   if (!editorState.rows.length) return;
   const L = buildLayoutFromHeaders();
   const headers = editorState.headers;
   const rows = editorState.rows;
+  const courseMax = Number(appState.course.max) || 20;
 
-  // 1. Detectar si la hoja tiene columnas NOTA y REP
   const hasNota = headers.some(h => normalizeHeader(h) === 'nota');
   const hasRep = headers.some(h => normalizeHeader(h) === 'rep');
   const isSpecialFormat = hasNota && hasRep;
@@ -741,13 +779,11 @@ function populateFromEditor() {
   let evalColIdx = {};
 
   if (isSpecialFormat) {
-    // Excluir NOTA y REP de las columnas generales para que no aparezcan
     L.gradeCols = L.gradeCols.filter(idx => {
       const n = normalizeHeader(headers[idx]);
       return n !== 'nota' && n !== 'rep';
     });
 
-    // Crear la estructura por defecto solicitada
     const reqEvals = [
       { name: 'Parcial 1', weight: 4 },
       { name: 'Parcial 2', weight: 4 },
@@ -758,36 +794,32 @@ function populateFromEditor() {
     ];
 
     evaluations = reqEvals.map((req, k) => {
-      // Buscar si por casualidad el Excel ya trae una columna con ese nombre para mapear sus notas
       const colIdx = headers.findIndex(h => normalizeHeader(h) === normalizeHeader(req.name));
       const id = 'x' + k;
       if (colIdx >= 0) evalColIdx[id] = colIdx;
 
       return {
-        id: id,
+        id,
         name: req.name,
         weight: req.weight,
-        scale: Number(appState.course.max) || 20
+        scale: courseMax
       };
     });
-
   } else {
-    // Lógica normal si NO tiene NOTA y REP
     evaluations = L.gradeCols.map((colIdx, k) => {
-      const scoreHeader   = String(headers[colIdx]).trim();
+      const scoreHeader = String(headers[colIdx]).trim();
       const n = normalizeHeader(scoreHeader);
       const isNotaRep = NOTA_REP_RE.test(n);
 
       const scaleFromMeta = editorState.metaScales?.[colIdx];
       const weightFromMeta = editorState.metaWeights?.[colIdx];
-
-      const finalWeight = isNotaRep ? 20 : (weightFromMeta !== undefined ? weightFromMeta : findEvalWeight(scoreHeader));
+      const finalWeight = isNotaRep ? courseMax : (weightFromMeta !== undefined ? weightFromMeta : findEvalWeight(scoreHeader));
 
       return {
         id: 'x' + k,
         name: scoreHeader || ('Eval ' + (k + 1)),
         weight: finalWeight,
-        scale:  scaleFromMeta  !== undefined ? scaleFromMeta : (Number(appState.course.max) || 20),
+        scale: scaleFromMeta !== undefined ? scaleFromMeta : courseMax,
       };
     });
 
@@ -795,18 +827,15 @@ function populateFromEditor() {
   }
 
   if (evaluations.length === 0) {
-    notifyEditor(
-      'No se detectaron columnas de evaluación válidas.',
-      'warning', 7000
-    );
+    notifyEditor('No se detectaron columnas de evaluación válidas.', 'warning', 7000);
   }
 
-  // Repartir el peso restante (solo si no es el formato especial, ya que ese ya tiene pesos fijos)
+  // Repartir el peso restante respecto a la Nota Máxima del Curso (courseMax)
   if (!isSpecialFormat) {
     const explicitTotal = evaluations.reduce((s, ev) => s + (ev.weight ?? 0), 0);
     const withoutWeight = evaluations.filter(ev => ev.weight === null);
     if (withoutWeight.length > 0) {
-      const remaining = Math.max(0, 100 - explicitTotal);
+      const remaining = Math.max(0, courseMax - explicitTotal);
       const share = Math.round((remaining / withoutWeight.length) * 100) / 100;
       let acc = 0;
       withoutWeight.forEach((ev, i) => {
@@ -859,7 +888,6 @@ function populateFromEditor() {
     const grades = {};
     evaluations.forEach(ev => {
       const colIdx = evalColIdx[ev.id];
-      // Si la columna existe en el Excel, lee la nota, si no, lo deja vacío
       if (colIdx !== undefined) {
         const num = toNumber(r[colIdx]);
         grades[ev.id] = num === null ? '' : num;
@@ -893,8 +921,9 @@ function populateFromEditor() {
   editorState.layout = { ...L, rowToStudent, studentToRow, evalColIdx };
 
   renderTable();
-  updateWeightBadge(); // Asegura que el badge muestre 21/20 (o la suma correspondiente) inmediatamente
+  updateWeightBadge();
 }
+
 function applyEditorRowToAppState(ri) {
   const layout = editorState.layout;
   if (!layout) return;
@@ -978,17 +1007,22 @@ function prevPage() {
     renderBody();
   }
 }
+
 /* ============================================================
    EXPORTAR A XLSX (ExcelJS con fórmulas reales)
    ============================================================ */
 async function exportToExcel() {
   try {
-    recalculateAll(); // Forzar cálculo antes de exportar
+    recalculateAll();
 
     const wb = new ExcelJS.Workbook();
     wb.calcProperties.fullCalcOnLoad = true;
 
-    const ws = wb.addWorksheet('Calificaciones', {
+    const sheetTitle = (appState.course.name || 'Calificaciones')
+      .replace(/[\\/*?:[\]]/g, '')
+      .substring(0, 31) || 'Calificaciones';
+
+    const ws = wb.addWorksheet(sheetTitle, {
       views: [{ state: 'frozen', xSplit: 3, ySplit: 3 }],
     });
 
@@ -1000,7 +1034,7 @@ async function exportToExcel() {
     const estadoCol = defCol + 1;
     const metaCol = estadoCol + 2;
 
-    // --- 1. METADATOS (Ocultos a la derecha) ---
+    // --- 1. METADATOS ---
     ws.getCell(1, metaCol).value = 'Nota Máxima:';
     ws.getCell(1, metaCol + 1).value = appState.course.max;
     ws.getCell(2, metaCol).value = 'Nota Aprobatoria:';
@@ -1019,7 +1053,7 @@ async function exportToExcel() {
     ws.getCell(1, defCol).value = 'Definitiva';
     ws.getCell(1, estadoCol).value = 'Estado';
 
-    // --- 3. FILA 2: ESCALA (Oculta visualmente pero necesaria para fórmulas) ---
+    // --- 3. FILA 2: ESCALA ---
     ws.getCell(2, 1).value = 'Nota Máxima Permitida';
     ws.mergeCells(2, 1, 2, 3);
     appState.evaluations.forEach((ev, i) => {
@@ -1042,17 +1076,30 @@ async function exportToExcel() {
 
       appState.evaluations.forEach((ev, j) => {
         const v = s.grades[ev.id];
-        ws.getCell(row, firstEvalCol + j).value = (v === '' || v === undefined || v === null) ? null : Number(v);
+        const num = toNumber(v);
+        const cell = ws.getCell(row, firstEvalCol + j);
+        cell.value = num === null ? null : num;
+
+        const maxAllowed = Number(ev.scale) || appState.course.max;
+        cell.dataValidation = {
+          type: 'decimal',
+          operator: 'between',
+          allowBlank: true,
+          formulae: [0, maxAllowed],
+          showErrorMessage: true,
+          errorStyle: 'stop',
+          errorTitle: 'Nota fuera de rango',
+          error: `Ingresa una calificación entre 0 y ${maxAllowed}.`
+        };
       });
 
-      // Fórmulas
-      const evalRange = `${colLetter(firstEvalCol)}${row}:${colLetter(lastEvalCol)}${row}`;
-      const scaleRange = `${colLetter(firstEvalCol)}$2:${colLetter(lastEvalCol)}$2`;
+      const evalRange   = `${colLetter(firstEvalCol)}${row}:${colLetter(lastEvalCol)}${row}`;
+      const scaleRange  = `${colLetter(firstEvalCol)}$2:${colLetter(lastEvalCol)}$2`;
       const weightRange = `${colLetter(firstEvalCol)}$3:${colLetter(lastEvalCol)}$3`;
-      const maxCell = `${colLetter(metaCol + 1)}$1`;
-      const passCell = `${colLetter(metaCol + 1)}$2`;
-      const finalCell = `${colLetter(finalCol)}${row}`;
-      const defCell = `${colLetter(defCol)}${row}`;
+      const maxCell     = `${colLetter(metaCol + 1)}$1`;
+      const passCell    = `${colLetter(metaCol + 1)}$2`;
+      const finalCell   = `${colLetter(finalCol)}${row}`;
+      const defCell     = `${colLetter(defCol)}${row}`;
 
       ws.getCell(row, finalCol).value = {
         formula: `IFERROR(ROUND(SUMPRODUCT(${evalRange}/${scaleRange},${weightRange})*${maxCell}/SUM(${weightRange}),2),0)`,
@@ -1065,13 +1112,12 @@ async function exportToExcel() {
       };
     });
 
-    // --- 6. ESTILOS MODERNOS ---
-    const primaryColor = 'FF1E293B'; // Slate 800
-    const lightBg = 'FFF8FAFC';      // Slate 50
+    // --- 6. ESTILOS ---
+    const primaryColor = 'FF1E293B';
+    const lightBg = 'FFF8FAFC';
     const borderLight = { style: 'thin', color: { argb: 'FFE2E8F0' } };
     const borderMedium = { style: 'medium', color: { argb: 'FFCBD5E1' } };
 
-    // Estilos de encabezado (Filas 1, 2, 3)
     [1, 2, 3].forEach(r => {
       ws.getRow(r).height = r === 1 ? 30 : 22;
       ws.getRow(r).eachCell(c => {
@@ -1083,12 +1129,10 @@ async function exportToExcel() {
           : { top: borderLight, left: borderLight, right: borderLight, bottom: r === 3 ? borderMedium : borderLight };
       });
     });
-    // Alinear los textos de la columna 3 en los encabezados
     ws.getCell(1, 3).alignment = { horizontal: 'left', vertical: 'middle' };
     ws.getCell(2, 1).alignment = { horizontal: 'left', vertical: 'middle' };
     ws.getCell(3, 1).alignment = { horizontal: 'left', vertical: 'middle' };
 
-    // Estilos de las filas de estudiantes
     const startStudentRow = 4;
     const endStudentRow = startStudentRow + appState.students.length - 1;
 
@@ -1100,20 +1144,15 @@ async function exportToExcel() {
         cell.font = { name: 'Segoe UI', size: 10, color: { argb: 'FF1E293B' } };
         cell.border = { top: borderLight, bottom: borderLight, left: borderLight, right: borderLight };
 
-        // Color cebra
         let bgColor = isEven ? 'FFFFFFFF' : lightBg;
-
-        // Resaltar columnas calculadas
         if (colNumber === finalCol || colNumber === defCol || colNumber === estadoCol) {
           bgColor = isEven ? 'FFF8FAFC' : 'FFF1F5F9';
         }
-
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgColor } };
 
-        // Alineaciones
         if (colNumber === 1) {
           cell.alignment = { horizontal: 'center', vertical: 'middle' };
-          cell.font = { name: 'Segoe UI', size: 9, color: { argb: 'FF64748B' } }; // Número pequeño
+          cell.font = { name: 'Segoe UI', size: 9, color: { argb: 'FF64748B' } };
         } else if (colNumber === 2) {
           cell.alignment = { horizontal: 'center', vertical: 'middle' };
           cell.numFmt = '@';
@@ -1122,11 +1161,11 @@ async function exportToExcel() {
           cell.font = { name: 'Segoe UI', size: 10, bold: true, color: { argb: 'FF0F172A' } };
         } else if (colNumber >= firstEvalCol && colNumber <= lastEvalCol) {
           cell.alignment = { horizontal: 'center', vertical: 'middle' };
-          cell.numFmt = '0';
+          cell.numFmt = '0.00';
         } else if (colNumber === finalCol) {
           cell.alignment = { horizontal: 'center', vertical: 'middle' };
           cell.numFmt = '0.00';
-          cell.font = { name: 'Segoe UI', size: 10, bold: true, color: { argb: 'FF4F46E5' } }; // Indigo
+          cell.font = { name: 'Segoe UI', size: 10, bold: true, color: { argb: 'FF4F46E5' } };
         } else if (colNumber === defCol) {
           cell.alignment = { horizontal: 'center', vertical: 'middle' };
           cell.numFmt = '0';
@@ -1138,7 +1177,7 @@ async function exportToExcel() {
       });
     }
 
-    // --- 7. FORMATO CONDICIONAL (Estado) ---
+    // --- 7. FORMATO CONDICIONAL ---
     if (endStudentRow >= startStudentRow) {
       ws.addConditionalFormatting({
         ref: `${colLetter(estadoCol)}${startStudentRow}:${colLetter(estadoCol)}${endStudentRow}`,
@@ -1159,52 +1198,51 @@ async function exportToExcel() {
       });
     }
 
-    // --- 8. FILAS DE RESUMEN (Promedio y Máxima) ---
-    const summaryStartRow = endStudentRow + 2;
+    // --- 8. FILAS DE RESUMEN ---
+    if (endStudentRow >= startStudentRow) {
+      const summaryStartRow = endStudentRow + 2;
 
-    // Fila Promedio
-    ws.getCell(summaryStartRow, 3).value = 'PROMEDIO DEL GRUPO';
-    for (let c = firstEvalCol; c <= defCol; c++) {
-      const colL = colLetter(c);
-      ws.getCell(summaryStartRow, c).value = { formula: `AVERAGE(${colL}${startStudentRow}:${colL}${endStudentRow})` };
-    }
-    ws.getCell(summaryStartRow, estadoCol).value = {
-      formula: `COUNTIF(${colLetter(estadoCol)}${startStudentRow}:${colLetter(estadoCol)}${endStudentRow},"Aprobado")&" / "&COUNTA(${colLetter(estadoCol)}${startStudentRow}:${colLetter(estadoCol)}${endStudentRow})&" Aprob."`
-    };
+      ws.getCell(summaryStartRow, 3).value = 'PROMEDIO DEL GRUPO';
+      for (let c = firstEvalCol; c <= defCol; c++) {
+        const colL = colLetter(c);
+        ws.getCell(summaryStartRow, c).value = { formula: `AVERAGE(${colL}${startStudentRow}:${colL}${endStudentRow})` };
+      }
+      ws.getCell(summaryStartRow, estadoCol).value = {
+        formula: `COUNTIF(${colLetter(estadoCol)}${startStudentRow}:${colLetter(estadoCol)}${endStudentRow},"Aprobado")&" / "&COUNTA(${colLetter(estadoCol)}${startStudentRow}:${colLetter(estadoCol)}${endStudentRow})&" Aprob."`
+      };
 
-    // Fila Máxima
-    const maxStartRow = summaryStartRow + 1;
-    ws.getCell(maxStartRow, 3).value = 'NOTA MÁXIMA';
-    for (let c = firstEvalCol; c <= defCol; c++) {
-      const colL = colLetter(c);
-      ws.getCell(maxStartRow, c).value = { formula: `MAX(${colL}${startStudentRow}:${colL}${endStudentRow})` };
-    }
+      const maxStartRow = summaryStartRow + 1;
+      ws.getCell(maxStartRow, 3).value = 'NOTA MÁXIMA';
+      for (let c = firstEvalCol; c <= defCol; c++) {
+        const colL = colLetter(c);
+        ws.getCell(maxStartRow, c).value = { formula: `MAX(${colL}${startStudentRow}:${colL}${endStudentRow})` };
+      }
 
-    // Estilos para los resúmenes
-    [summaryStartRow, maxStartRow].forEach(r => {
-      ws.getRow(r).height = 24;
-      ws.getRow(r).eachCell({ includeEmpty: true }, (cell, colNumber) => {
-        cell.font = { name: 'Segoe UI', size: 10, bold: true, color: { argb: r === summaryStartRow ? 'FF1E293B' : 'FF475569' } };
-        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: r === summaryStartRow ? 'FFE2E8F0' : 'FFF1F5F9' } };
-        cell.border = { top: borderMedium, bottom: borderLight, left: borderLight, right: borderLight };
+      [summaryStartRow, maxStartRow].forEach(r => {
+        ws.getRow(r).height = 24;
+        ws.getRow(r).eachCell({ includeEmpty: true }, (cell, colNumber) => {
+          cell.font = { name: 'Segoe UI', size: 10, bold: true, color: { argb: r === summaryStartRow ? 'FF1E293B' : 'FF475569' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: r === summaryStartRow ? 'FFE2E8F0' : 'FFF1F5F9' } };
+          cell.border = { top: borderMedium, bottom: borderLight, left: borderLight, right: borderLight };
 
-        if (colNumber === 3) {
-          cell.alignment = { horizontal: 'right', vertical: 'middle' };
-        } else {
-          cell.alignment = { horizontal: 'center', vertical: 'middle' };
-          if (colNumber >= firstEvalCol && colNumber <= defCol) cell.numFmt = '0.00';
-        }
+          if (colNumber === 3) {
+            cell.alignment = { horizontal: 'right', vertical: 'middle' };
+          } else {
+            cell.alignment = { horizontal: 'center', vertical: 'middle' };
+            if (colNumber >= firstEvalCol && colNumber <= defCol) cell.numFmt = '0.00';
+          }
+        });
       });
-    });
+    }
 
-    // --- 9. AJUSTE DE ANCHOS ---
-    ws.getColumn(1).width = 6;  // Nº
-    ws.getColumn(2).width = 14; // Cédula
-    ws.getColumn(3).width = 32; // Estudiante
+    // --- 9. ANCHOS ---
+    ws.getColumn(1).width = 6;
+    ws.getColumn(2).width = 14;
+    ws.getColumn(3).width = 32;
     for (let i = 0; i < nEvals; i++) ws.getColumn(firstEvalCol + i).width = 12;
-    ws.getColumn(finalCol).width = 13; // Acumulado
-    ws.getColumn(defCol).width = 12;   // Definitiva
-    ws.getColumn(estadoCol).width = 14; // Estado
+    ws.getColumn(finalCol).width = 13;
+    ws.getColumn(defCol).width = 12;
+    ws.getColumn(estadoCol).width = 14;
 
     // --- 10. DESCARGAR ---
     const buffer = await wb.xlsx.writeBuffer();
@@ -1223,12 +1261,13 @@ async function exportToExcel() {
     showToast('Error al exportar: ' + err.message, 'error');
   }
 }
+
 /* ============================================================
    DETECCIÓN DINÁMICA DE LA FILA DE ENCABEZADOS
    ============================================================ */
 const CEDULA_ALIASES = [
   'cedula', 'cédula', 'ci', 'c.i.', 'c.i', 'identificacion', 'identificación',
-  'matricula', 'matrícula', 'carnet'
+  'matricula', 'matrícula', 'carnet', 'dni', 'rut', 'curp'
 ];
 
 function normalizeHeader(s) {
@@ -1300,12 +1339,11 @@ function getSheetStart(sheet) {
 }
 
 /* ============================================================
-   EDITOR DE REGISTROS · CARGA
+   EDITOR DE REGISTROS · CARGA Y EDICIÓN
    ============================================================ */
 function cargarArchivo() {
   if (!window.XLSX) { notifyEditor('SheetJS no se ha cargado.', 'negative'); return; }
 
-  // Crear input file directamente para asegurar que el navegador abra la ventana
   const input = document.createElement('input');
   input.type = 'file';
   input.accept = '.xlsx';
@@ -1345,22 +1383,19 @@ function cargarArchivo() {
       const metaScales = {};
       const metaWeights = {};
       if (rows.length >= 2) {
-  const l0 = normalizeHeader(rows[0]?.[0] ?? '');
-  const l1 = normalizeHeader(rows[1]?.[0] ?? '');
-  const isScaleRow = l0.startsWith('escala') || l0.startsWith('nota máxima') || l0.startsWith('nota maxima');
-  const isWeightRow = l1.startsWith('peso') || l1.startsWith('ponderación') || l1.startsWith('ponderacion');
-
-  if (isScaleRow && isWeightRow) {
-    headers.forEach((_, i) => {
-      const s = toNumber(rows[0]?.[i]);
-      const w = toNumber(rows[1]?.[i]);
-      if (s !== null) metaScales[i] = Math.round(s * 100) / 100;
-      if (w !== null) metaWeights[i] = Math.round(w * 100) / 100;
-    });
-    rows.splice(0, 2);
-    metaRowCount = 2;
-  }
-}
+        const l0 = normalizeHeader(rows[0]?.[0] ?? '');
+        const l1 = normalizeHeader(rows[1]?.[0] ?? '');
+        if ((l0.startsWith('escala') || l0.startsWith('nota máxima')) && (l1.startsWith('peso') || l1.startsWith('ponderación'))) {
+          headers.forEach((_, i) => {
+            const s = toNumber(rows[0]?.[i]);
+            const w = toNumber(rows[1]?.[i]);
+            if (s !== null) metaScales[i] = s;
+            if (w !== null) metaWeights[i] = w;
+          });
+          rows.splice(0, 2);
+          metaRowCount = 2;
+        }
+      }
 
       const colCedulaIdx = headers.findIndex(h => isCedulaHeader(h));
       if (colCedulaIdx === -1) {
@@ -1376,13 +1411,12 @@ function cargarArchivo() {
 
       Object.assign(editorState, {
         metaRowCount, metaScales, metaWeights,
-        workbook: wb, sheet, sheetName, fileHandle: null, // fileHandle en null
+        workbook: wb, sheet, sheetName, fileHandle: null,
         filename: file.name, headers, rows, colCedulaIdx,
         headerRowIdx, sheetStartRow: start.row, sheetStartCol: start.col, currentIndex: 0,
       });
       editorState.modifications.clear();
 
-      // Filtro limpio sin checkbox
       const colModificables = headers.filter((h, i) => {
         if (i === colCedulaIdx) return false;
         const n = normalizeHeader(h);
@@ -1404,14 +1438,14 @@ function cargarArchivo() {
         opt.textContent = c;
         combo.appendChild(opt);
       });
-      combo.disabled = false;
+      combo.disabled = colModificables.length === 0;
       if (colModificables.length) combo.value = colModificables[0];
 
       $('btn-guardar').disabled = false;
       $('btn-notas').disabled = false;
 
-      actualizarVistaEditor();
       populateFromEditor();
+      actualizarVistaEditor(true);
 
       const filaInfo = headerRowIdx === 0
         ? 'Cabecera detectada en la fila 1.'
@@ -1419,9 +1453,8 @@ function cargarArchivo() {
 
       notifyEditor(
         `Archivo cargado: ${file.name}\n${filaInfo}\n\n` +
-        `Solo se pueden modificar columnas de evaluación (Q1, P1, TAREA, NOTA, REP…).\n\n` +
         `Enter → guardar y bajar\n↑ ↓ → navegar filas`,
-        'positive', 7000
+        'positive', 6000
       );
     } catch (err) {
       console.error(err);
@@ -1429,20 +1462,10 @@ function cargarArchivo() {
     }
   };
 
-  // Disparar la ventana de selección de archivos
   input.click();
 }
-function pickWithInput() {
-  return new Promise(resolve => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = '.xlsx';
-    input.onchange = () => resolve(input.files && input.files[0] ? input.files[0] : null);
-    input.click();
-  });
-}
 
-function actualizarVistaEditor() {
+function actualizarVistaEditor(shouldFocus = true) {
   if (!editorState.rows.length) return;
   const colMod = $('combo-cols').value;
   if (!colMod) return;
@@ -1453,10 +1476,8 @@ function actualizarVistaEditor() {
   if (!fila) return;
 
   const cedulaStr = cellToString(fila[editorState.colCedulaIdx]);
-  $('lbl-cedula').textContent = `Cédula: ${cedulaStr}`;
+  $('lbl-cedula').textContent = `Cédula: ${cedulaStr || '---'}`;
 
-  // Obtener el nombre desde appState usando el layout mapeado
-  // Extraer el nombre directamente de la fila actual del Excel
   const layout = editorState.layout;
   let rawName = '';
   if (layout) {
@@ -1470,14 +1491,12 @@ function actualizarVistaEditor() {
     }
   }
 
-  // Si la fila cruda no tiene nombre, usamos el nombre del appState como respaldo
   const sIdx = layout?.rowToStudent[editorState.currentIndex];
   const appName = (sIdx !== undefined && sIdx >= 0) ? appState.students[sIdx]?.name : '';
   const studentName = rawName || appName;
 
   const lblNombre = $('lbl-nombre-actual');
   if (lblNombre) {
-    // Si el nombre está vacío, mostramos solo un guion en vez de "Estudiante sin nombre"
     lblNombre.textContent = studentName || '—';
     lblNombre.title = studentName || '';
   }
@@ -1485,10 +1504,12 @@ function actualizarVistaEditor() {
   $('entry-valor').value = cellToString(fila[colModIdx]);
   $('lbl-progreso').textContent = `Fila: ${editorState.currentIndex + 1} / ${editorState.rows.length}`;
 
-  requestAnimationFrame(() => {
-    $('entry-valor').focus();
-    $('entry-valor').select();
-  });
+  if (shouldFocus) {
+    requestAnimationFrame(() => {
+      $('entry-valor').focus();
+      $('entry-valor').select();
+    });
+  }
 }
 
 async function guardarCambio() {
@@ -1501,7 +1522,8 @@ async function guardarCambio() {
   const nuevoValor = coerceInputValue($('entry-valor').value);
   editorState.rows[editorState.currentIndex][colModIdx] = nuevoValor;
   editorState.modifications.set(`${editorState.currentIndex}:${colModIdx}`, nuevoValor);
-applyEditorRowToAppState(editorState.currentIndex);
+  applyEditorRowToAppState(editorState.currentIndex);
+
   const btn = $('btn-guardar');
   const orig = btn.innerHTML;
   btn.innerHTML = '<span>✅</span> ¡Guardado!';
@@ -1515,8 +1537,6 @@ async function persistirEnExcel() {
 
   for (const [key, valor] of editorState.modifications.entries()) {
     const [rStr, cStr] = key.split(':');
-    // rStr = índice dentro de editorState.rows (0 = primera fila de datos)
-    // Absoluto en la hoja = sheetStartRow + headerRowIdx + 1 + rStr
     const absRow = editorState.sheetStartRow
              + editorState.headerRowIdx
              + 1
@@ -1566,23 +1586,24 @@ function descargarWorkbook(wbout, filename) {
 function siguienteFila() {
   if (editorState.rows.length && editorState.currentIndex < editorState.rows.length - 1) {
     editorState.currentIndex++;
-    actualizarVistaEditor();
-
+    actualizarVistaEditor(true);
   }
 }
+
 function filaAnterior() {
   if (editorState.rows.length && editorState.currentIndex > 0) {
     editorState.currentIndex--;
-    actualizarVistaEditor();
+    actualizarVistaEditor(true);
   }
 }
+
 async function guardarYAvanzar() {
   await guardarCambio();
   siguienteFila();
 }
 
 /* ============================================================
-   REPORTES · UTILIDADES COMUNES
+   REPORTES · UTILIDADES COMUNES Y NOTAS PDF
    ============================================================ */
 function extraerInfoArchivo(filename) {
   const stem = (filename || '').replace(/\.[^.]+$/, '');
@@ -1596,54 +1617,22 @@ function extraerInfoArchivo(filename) {
   } else {
     Materia = 'Materia Académica';
     Seccion = 'Sección Única';
-    Periodo = '2026-I';
-    Año = '2026';
+    Periodo = String(new Date().getFullYear());
+    Año = Periodo;
   }
   return { Materia, Seccion, Periodo, Año };
 }
 
 function generarNotaPie(Año, Seccion, Materia, Periodo, extra = '') {
-  return `<strong style="color:#555;">Linares, D. M. (${Año}). ` +
-         `${Seccion} de ${Materia} (${Periodo})</strong>${extra}`;
+  return `<div class="gt_sourcenote"><strong style="color:#555;">Linares, D. M. (${Año}). ` +
+         `${escapeHtml(Seccion)} de ${escapeHtml(Materia)} (${escapeHtml(Periodo)})</strong>${extra}</div>`;
 }
 
-/* ============================================================
-   REPORTE · NOTAS
-   ============================================================ */
-const RE_NQ = /^\s*NQ\s*\d+\s*$/i;
-const RE_NP = /^\s*NP\s*\d+\s*$/i;
-const RE_NT = /^\s*NT\s*\d+\s*$/i;
-
-function extraerNum(col) {
-  const m = String(col).match(/(\d+)/);
-  return m ? parseInt(m[1], 10) : 0;
-}
-function valorPrimeraCelda(col) {
-  if (!editorState.rows.length) return '';
-  const idx = editorState.headers.indexOf(col);
-  return idx === -1 ? '' : editorState.rows[0][idx];
-}
-function tieneDatos(col) {
-  const idx = editorState.headers.indexOf(col);
-  if (idx === -1) return false;
-  return editorState.rows.some(r => !isEmpty(r[idx]));
-}
-function buscarColumnaBase(prefijo, num) {
-  const objetivo = (prefijo + num).toUpperCase();
-  return editorState.headers.find(h => String(h).trim().toUpperCase() === objetivo) || null;
-}
-function resaltarNoListado(v) {
-  const s = String(v);
-  if (s.includes('(No listado)')) return `<span style="color:#1397d1">${escapeHtml(s)}</span>`;
-  return escapeHtml(s);
-}
 function construirReporteNotas() {
   const info = extraerInfoArchivo(editorState.filename || '');
   const { Materia, Seccion, Periodo, Año } = info;
-
   const tituloCurso = appState.course.name || 'Planilla de Calificaciones';
 
-  // --- FUNCIÓN AUXILIAR PARA ABREVIAR ---
   const abreviarNombre = (nombre) => {
     const n = String(nombre).trim().toLowerCase();
     if (n.includes('parcial')) return n.replace('parcial', 'P').replace(/\s+/g, '');
@@ -1653,104 +1642,73 @@ function construirReporteNotas() {
     if (n.includes('examen')) return n.replace('examen', 'EX').replace(/\s+/g, '');
     if (n.includes('tarea')) return n.replace('tarea', 'TAR').replace(/\s+/g, '');
     if (n.includes('eval')) return n.replace('eval', 'EV').replace(/\s+/g, '');
-    // Si no coincide con ninguna regla, devuelve las primeras 4 letras en mayúscula
     return nombre.substring(0, 4).toUpperCase();
   };
 
-  let html = `<div class="gt_title" style="font-size: 24px; font-weight: bold; text-align: center; margin-bottom: 5px; color: #1e293b;">Registro de Calificaciones</div>`;
-  html += `<div class="gt_subtitle" style="font-size: 14px; text-align: center; margin-bottom: 25px; color: #475569;">${escapeHtml(tituloCurso)}</div>`;
+  let html = `<div class="gt_title">Registro de Calificaciones</div>`;
+  html += `<div class="gt_subtitle">${escapeHtml(tituloCurso)}</div>`;
 
-  // Estilos base para una tabla elegante en el PDF
-  html += `<table class="gt_table" style="width: 100%; border-collapse: collapse; font-size: 13px; font-family: Arial, sans-serif; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">`;
-
-  // Cabecera de la tabla
-  html += `<thead style="background-color: #f1f5f9; border-bottom: 2px solid #cbd5e1; color: #334155;">`;
-  html += `<tr>`;
-
-  // NUEVA COLUMNA Nº
-  html += `<th style="padding: 12px 10px; border: 1px solid #cbd5e1; text-align: center; width: 50px;">Nº</th>`;
-
-  // COLUMNA CÉDULA
-  html += `<th style="padding: 12px 10px; border: 1px solid #cbd5e1; text-align: left; width: 140px;">Cédula</th>`;
+  html += `<table class="gt_table">`;
+  html += `<thead><tr>`;
+  html += `<th style="width: 50px;">Nº</th>`;
+  html += `<th style="text-align: left !important; width: 140px;">Cédula</th>`;
 
   appState.evaluations.forEach(ev => {
-    // AQUÍ SE APLICA LA ABREVIATURA
-    html += `<th style="padding: 12px 10px; border: 1px solid #cbd5e1; text-align: center;">${escapeHtml(abreviarNombre(ev.name))}</th>`;
+    html += `<th>${escapeHtml(abreviarNombre(ev.name))}</th>`;
   });
 
-  // Cabecera de Acumulado
-  html += `<th style="padding: 12px 10px; border: 1px solid #cbd5e1; text-align: center; background-color: #f3e8ff; color: #0e0e9b;">Acumulado</th>`;
+  html += `<th style="background-color: #f3e8ff; color: #0e0e9b;">Acumulado</th>`;
   html += `</tr></thead><tbody>`;
 
-  // Filas de estudiantes
   appState.students.forEach((s, i) => {
-    const bgColor = i % 2 === 0 ? '#ffffff' : '#f8fafc';
-    html += `<tr style="background-color: ${bgColor};">`;
-
-    const cedulaLimpia = String(s.cedula || '').replace(/\D/g, '');
+    html += `<tr>`;
+    const cedulaLimpia = String(s.cedula || '').replace(/\D/g, '') || String(s.cedula || '');
     const idNum = String(i + 1);
 
-    // Celda Nº
-    html += `<td style="padding: 10px; border: 1px solid #cbd5e1; text-align: center; font-family: monospace;">${idNum}</td>`;
+    html += `<td style="font-family: monospace;">${idNum}</td>`;
+    html += `<td style="text-align: left !important; font-family: monospace;">${escapeHtml(cedulaLimpia)}</td>`;
 
-    // Celda Cédula
-    html += `<td style="padding: 10px; border: 1px solid #cbd5e1; text-align: left; font-family: monospace;">${escapeHtml(cedulaLimpia)}</td>`;
-
-    // Notas
     appState.evaluations.forEach(ev => {
       const val = s.grades[ev.id];
-      html += `<td style="padding: 10px; border: 1px solid #cbd5e1; text-align: center;">${escapeHtml(formatearCelda(val))}</td>`;
+      html += `<td>${escapeHtml(formatearCelda(val))}</td>`;
     });
 
-    // Acumulado
     const f = computeFinal(s);
-    html += `<td style="padding: 10px; border: 1px solid #cbd5e1; text-align: center; font-weight: bold; background-color: #faf5ff;">${f.toFixed(2)}</td>`;
+    html += `<td style="font-weight: bold; background-color: #faf5ff;">${f.toFixed(2)}</td>`;
     html += `</tr>`;
   });
 
   html += `</tbody></table>`;
+  html += generarNotaPie(Año, Seccion, Materia, Periodo);
 
-  // Tabla de Ponderaciones Dinámica (Mantiene los nombres originales)
   if (appState.evaluations.length) {
-    html += `<div class="pagina-ponderaciones" style="margin-top: 30px; page-break-inside: avoid;">`;
-    html += `<h2 style="font-size: 16px; font-weight: bold; margin-bottom: 10px; color: #1e293b;">Descripción y Puntaje de las Evaluaciones</h2>`;
-    html += `<p style="font-size: 12px; color: #475569; margin-bottom: 15px;">A continuación se presenta, de forma detallada, la ponderación asignada a cada evaluación. Las evaluaciones ya realizadas (que tienen al menos una nota) se muestran en negrita.</p>`;
+    html += `<div class="pagina-ponderaciones">`;
+    html += `<h2>Descripción y Puntaje de las Evaluaciones</h2>`;
+    html += `<p>A continuación se presenta, de forma detallada, la ponderación asignada a cada evaluación. Las evaluaciones ya realizadas (que tienen al menos una nota) se muestran en negrita.</p>`;
 
-    html += `<table class="gt_table" style="width: 60%; border-collapse: collapse; font-size: 13px; font-family: Arial, sans-serif;">`;
-    html += `<thead style="background-color: #f1f5f9; border-bottom: 2px solid #cbd5e1; color: #334155;">`;
-    html += `<tr>`;
-    html += `<th style="padding: 10px; border: 1px solid #cbd5e1; text-align: left; font-style: italic;">Descripción</th>`;
-    html += `<th style="padding: 10px; border: 1px solid #cbd5e1; text-align: center; font-style: italic; width: 100px;">Puntaje</th>`;
+    html += `<table class="gt_table" style="width: 65%; margin: 0 auto;">`;
+    html += `<thead><tr>`;
+    html += `<th style="text-align: left !important; font-style: italic;">Descripción</th>`;
+    html += `<th style="font-style: italic; width: 110px;">Puntaje</th>`;
     html += `</tr></thead><tbody>`;
 
     let sumaEvaluados = 0;
 
-    appState.evaluations.forEach((ev, i) => {
+    appState.evaluations.forEach((ev) => {
       const w = Number(ev.weight) || 0;
-
-      const tieneNotas = appState.students.some(s => {
-        const val = s.grades[ev.id];
-        return val !== '' && val !== null && val !== undefined && !isNaN(Number(val));
-      });
-
-      if (tieneNotas) {
-        sumaEvaluados += w;
-      }
+      const tieneNotas = appState.students.some(s => toNumber(s.grades[ev.id]) !== null);
+      if (tieneNotas) sumaEvaluados += w;
 
       const pesoTexto = tieneNotas ? 'font-weight: bold;' : '';
-      const bgColor = i % 2 === 0 ? '#ffffff' : '#f8fafc';
-
-      // AQUÍ SE MANTIENE EL NOMBRE ORIGINAL (ev.name)
-      html += `<tr style="background-color: ${bgColor};">
-                 <td style="padding: 8px 10px; border: 1px solid #cbd5e1; ${pesoTexto}">${escapeHtml(ev.name)}</td>
-                 <td style="padding: 8px 10px; border: 1px solid #cbd5e1; text-align: center; ${pesoTexto}">${w}</td>
+      html += `<tr>
+                 <td style="text-align: left !important; ${pesoTexto}">${escapeHtml(ev.name)}</td>
+                 <td style="${pesoTexto}">${w}</td>
                </tr>`;
     });
 
-    // Fila Total
     html += `<tr style="background-color: #f1f5f9;">
-               <td style="padding: 10px; border: 1px solid #cbd5e1; font-weight: bold;">Total Evaluado</td>
-               <td style="padding: 10px; border: 1px solid #cbd5e1; text-align: center; font-weight: bold;">${sumaEvaluados}</td>
+               <td style="text-align: left !important; font-weight: bold;">Total Evaluado</td>
+               <td style="font-weight: bold;">${Number.isInteger(sumaEvaluados) ? sumaEvaluados : sumaEvaluados.toFixed(2)}</td>
              </tr>`;
 
     html += `</tbody></table></div>`;
@@ -1758,10 +1716,6 @@ function construirReporteNotas() {
 
   return html;
 }
-/* ============================================================
-   REPORTE · ASISTENCIAS
-   ============================================================ */
-
 
 function imprimirReporte(htmlContent) {
   $('print-area').innerHTML = htmlContent;
@@ -1769,12 +1723,15 @@ function imprimirReporte(htmlContent) {
 }
 
 async function generarNotas() {
-  if (!editorState.rows.length) { notifyEditor('Primero debes cargar un archivo .xlsx', 'warning'); return; }
+  if (!appState.students.length) {
+    notifyEditor('No hay estudiantes cargados para generar el reporte.', 'warning');
+    return;
+  }
   const btn = $('btn-notas');
   const orig = btn.innerHTML;
   btn.innerHTML = '<span>⏳</span> Generando...';
   try {
-    await new Promise(r => setTimeout(r, 150));
+    await new Promise(r => setTimeout(r, 120));
     imprimirReporte(construirReporteNotas());
     notifyEditor('Reporte de Notas generado.', 'positive');
   } catch (err) {
@@ -1784,7 +1741,6 @@ async function generarNotas() {
     btn.innerHTML = orig;
   }
 }
-
 
 /* ============================================================
    EVENTOS
@@ -1796,7 +1752,7 @@ $('btn-cargar').addEventListener('click', (e) => {
 
 $('btn-guardar').addEventListener('click', guardarCambio);
 $('btn-notas').addEventListener('click', generarNotas);
-$('combo-cols').addEventListener('change', actualizarVistaEditor);
+$('combo-cols').addEventListener('change', () => actualizarVistaEditor(true));
 
 $('entry-valor').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') { e.preventDefault(); guardarYAvanzar(); }
@@ -1804,15 +1760,15 @@ $('entry-valor').addEventListener('keydown', (e) => {
   else if (e.key === 'ArrowUp') { e.preventDefault(); filaAnterior(); }
 });
 
-window.addEventListener('focus', () => {
-  if (editorState.rows.length) $('entry-valor').focus();
-});
-
 /* ============================================================
    INICIALIZACIÓN
    ============================================================ */
 initTheme();
 renderTable();
+
+// Permitir generar reporte incluso con los datos de ejemplo iniciales
+const btnNotasInit = $('btn-notas');
+if (btnNotasInit) btnNotasInit.disabled = false;
 
 Object.assign(window, {
   toggleTheme,

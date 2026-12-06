@@ -1,18 +1,3 @@
-input[type="number"]::-webkit-inner-spin-button,
-input[type="number"]::-webkit-outer-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-input[type="number"] {
-  -moz-appearance: textfield;
-}
-.sticky-col-shadow {
-  box-shadow: 4px 0 8px -4px rgba(15, 23, 42, 0.08);
-}
-html.dark .sticky-col-shadow {
-  box-shadow: 4px 0 10px -4px rgba(0, 0, 0, 0.5);
-}
-
 /* ============ Base ============ */
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
@@ -84,6 +69,7 @@ html.dark .sticky-col-shadow {
   padding: 6px;
   font-size: 14px;
   font-weight: bold;
+  color: #111;
 }
 .gt_table td {
   text-align: center !important;
@@ -92,6 +78,7 @@ html.dark .sticky-col-shadow {
   border-bottom: 1px solid #d3d3d3 !important;
   border-left: none !important;
   border-right: none !important;
+  color: #111;
 }
 .gt_table tr:last-child td {
   border-bottom: 2px solid #d3d3d3 !important;
@@ -105,7 +92,7 @@ html.dark .sticky-col-shadow {
 .gt_title {
   text-align: center;
   font-family: "Times New Roman", Times, serif;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: bold;
   color: #111;
   margin-bottom: 0.25rem;
@@ -113,17 +100,18 @@ html.dark .sticky-col-shadow {
 .gt_subtitle {
   text-align: center;
   font-family: "Times New Roman", Times, serif;
-  font-size: 16px;
+  font-size: 15px;
   color: #333;
-  margin-bottom: 0.75rem;
+  margin-bottom: 1rem;
 }
 .gt_sourcenote {
   border-top: 2px solid #d3d3d3 !important;
   padding-top: 6px !important;
-  margin-top: 6px !important;
+  margin-top: 8px !important;
   font-family: "Times New Roman", Times, serif;
   font-size: 12px;
   text-align: left;
+  color: #333;
 }
 .pagina-ponderaciones {
   page-break-before: always;
@@ -131,15 +119,15 @@ html.dark .sticky-col-shadow {
 }
 .pagina-ponderaciones h2 {
   font-family: "Times New Roman", Times, serif;
-  font-size: 22px;
+  font-size: 20px;
   font-weight: bold;
   color: #111;
   text-align: center;
-  margin: 0 0 18px 0;
+  margin: 0 0 14px 0;
 }
 .pagina-ponderaciones p {
   font-family: "Times New Roman", Times, serif;
-  font-size: 16px;
+  font-size: 14px;
   color: #333;
   margin: 0 0 16px 0;
   line-height: 1.5;
@@ -149,8 +137,8 @@ html.dark .sticky-col-shadow {
 @media print {
   @page { size: A4; margin: 1.5cm; }
 
-  body { background: #fff !important; color: #000 !important; }
-  header, main, #toast, #notifications { display: none !important; }
+  html, body { background: #fff !important; color: #000 !important; }
+  header, main, #toast, #notifications, #modal-eval { display: none !important; }
   .print-area { display: block !important; }
 
   .gt_table {
@@ -168,5 +156,33 @@ html.dark .sticky-col-shadow {
     border-right: none !important;
   }
   .gt_table tr:nth-child(even) td { background: transparent !important; }
-  .gt_table th { background: #f1f5f9 !important; }
+  .gt_table th { background: #f1f5f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+
+/* Contenedor interno de la cabecera de evaluación */
+#grades-table thead th .eval-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+  padding-right: 0.125rem;
+}
+
+/* El título puede truncarse o envolverse sin pisar la "X" */
+#grades-table thead th .eval-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+
+/* Botón rojo "×" para eliminar columna */
+#grades-table thead th .btn-delete-eval,
+#grades-table thead th button[title*="Eliminar"],
+#grades-table thead th button[aria-label*="Eliminar"] {
+  position: static !important;
+  flex-shrink: 0 !important;
+  margin-left: 0.25rem;
 }
