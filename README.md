@@ -54,3 +54,9 @@ Sistema web interactivo diseñado para gestionar calificaciones académicas, edi
 * `js/main.js`: Lógica de estado, cálculos, importación/edición/exportación de `.xlsx`, paginación, tema y generación de reportes.
 * `js/tailwind-config.js`: Configuración de Tailwind CSS (modo oscuro por clase y tipografías).
 * `css/styles.css`: Estilos personalizados, notificaciones del editor y reglas de impresión (`@media print`).
+
+## Otros proyectos y portafolio
+
+* **Portafolio profesional ([diegol117.github.io](https://diegol117.github.io/)):** Portafolio de Diego Linares — matemático aplicado e ingeniero en Python especializado en computación científica y análisis de datos.
+* **Calendar Studio ([diegol117.github.io/calendar-studio/](https://diegol117.github.io/calendar-studio/)):** Creador de calendarios mensuales bilingüe (ES/EN) con personalización de título, meses, inicio de semana, colores y eventos, exportación a PDF/HTML/JSON y guardado local sin *backend*.
+* **Greek Alphabet — LaTeX & Typst ([diegol117.github.io/greek-latex-typst/](https://diegol117.github.io/greek-latex-typst/)):** Referencia rápida en modo oscuro del alfabeto griego para LaTeX y Typst con copia en un clic de comandos en mayúscula y minúscula, bilingüe (EN/ES).
