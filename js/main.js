@@ -641,9 +641,28 @@ function resetExample() {
 const EVAL_HEADER_RE = /^(q\d+|t\d+|p\d+|eval|tarea|pry|quiz|taller|parcial|proyecto|examen)/i;
 const NOTA_REP_RE = /^(nota\b|rep\b)/i; // Solo se usan si el checkbox está activo
 const NC_FLOOR = 4.00;
+function isMetadataColumn(h) {
+  const n = normalizeHeader(h).replace(/:\s*$/, '');
+  return /^(nota\s*m[aá]x(ima)?(\s*permitida)?|nota\s*aprob(atoria)?|m[ií]n(ima)?\s*aprob(atoria)?|asignatura|materia|curso|profesor|docente|periodo|per[ií]odo|secci[oó]n)$/.test(n);
+}
+
 function isComputedColumn(h) {
-  const n = normalizeHeader(h);
+  const n = normalizeHeader(h).replace(/:\s*$/, '');
+  if (isMetadataColumn(n)) return true;
   return /^(total|acumulado|definitiva|def|final|estado|promedio|observaci[oó]n|obs|nota final|nota definitiva)$/.test(n);
+}
+function extractMaxFromImportedColumn(headers, rows) {
+  const maxColIdx = headers.findIndex(h => {
+    const n = normalizeHeader(h).replace(/:\s*$/, '');
+    return /^(nota\s*m[aá]x(ima)?(\s*permitida)?|m[aá]x(ima)?)$/.test(n);
+  });
+  if (maxColIdx < 0) return null;
+
+  for (const r of rows) {
+    const val = toNumber(r[maxColIdx]);
+    if (val !== null && val > 0) return val;
+  }
+  return null;
 }
 function isNonDataColumn(h) {
   const n = normalizeHeader(h);
@@ -1326,19 +1345,22 @@ function cargarArchivo() {
       const metaScales = {};
       const metaWeights = {};
       if (rows.length >= 2) {
-        const l0 = normalizeHeader(rows[0]?.[0] ?? '');
-        const l1 = normalizeHeader(rows[1]?.[0] ?? '');
-        if (l0.startsWith('escala') && l1.startsWith('peso')) {
-          headers.forEach((_, i) => {
-            const s = toNumber(rows[0]?.[i]);
-            const w = toNumber(rows[1]?.[i]);
-            if (s !== null) metaScales[i] = s;
-            if (w !== null) metaWeights[i] = w;
-          });
-          rows.splice(0, 2);
-          metaRowCount = 2;
-        }
-      }
+  const l0 = normalizeHeader(rows[0]?.[0] ?? '');
+  const l1 = normalizeHeader(rows[1]?.[0] ?? '');
+  const isScaleRow = l0.startsWith('escala') || l0.startsWith('nota máxima') || l0.startsWith('nota maxima');
+  const isWeightRow = l1.startsWith('peso') || l1.startsWith('ponderación') || l1.startsWith('ponderacion');
+
+  if (isScaleRow && isWeightRow) {
+    headers.forEach((_, i) => {
+      const s = toNumber(rows[0]?.[i]);
+      const w = toNumber(rows[1]?.[i]);
+      if (s !== null) metaScales[i] = Math.round(s * 100) / 100;
+      if (w !== null) metaWeights[i] = Math.round(w * 100) / 100;
+    });
+    rows.splice(0, 2);
+    metaRowCount = 2;
+  }
+}
 
       const colCedulaIdx = headers.findIndex(h => isCedulaHeader(h));
       if (colCedulaIdx === -1) {
