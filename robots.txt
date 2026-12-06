@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://diegol117.github.io/sistema-registro-notas/sitemap.xml
