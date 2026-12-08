@@ -68,6 +68,17 @@ function formatearCelda(v) {
   return Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100);
 }
 
+function formatearProfesorCita(raw) {
+  const clean = String(raw || '').trim().replace(/\s+/g, ' ');
+  if (!clean) return 'Apellido, N.';
+  if (clean.includes(',')) return clean;
+  const parts = clean.split(' ');
+  if (parts.length === 1) return parts[0];
+  const nombre = parts[0];
+  const apellido = parts.slice(1).join(' ');
+  return `${apellido}, ${nombre.charAt(0).toUpperCase()}.`;
+}
+
 /* ============================================================
    TEMA
    ============================================================ */
@@ -115,7 +126,7 @@ const ROWS_PER_PAGE = 5;
 let currentPage = 0;
 
 const appState = {
-  course: { name: 'Elementos Discretos I - Sección 01', max: 20, pass: 9.5 },
+  course: { name: '', teacher: '', max: 20, pass: 9.5 },
   evaluations: [
     { id: 'e1', name: 'Eval 1', weight: 5, scale: 20 },
     { id: 'e2', name: 'Eval 2', weight: 5, scale: 20 },
@@ -196,7 +207,9 @@ function renderTable() {
   updateFormulasPanel();
   updateWeightBadge();
   const preview = $('sheet-title-preview');
-  if (preview) preview.textContent = appState.course.name || 'Sin título';
+  if (preview) preview.textContent = appState.course.name.trim() || 'Materia - Sección XX';
+  const teacherPreview = $('sheet-teacher-preview');
+  if (teacherPreview) teacherPreview.textContent = appState.course.teacher.trim() || 'Nombre Apellido';
 }
 
 function renderHead() {
@@ -579,7 +592,9 @@ function updateFormulasPanel() {
    ============================================================ */
 function updateCourseMeta() {
   appState.course.name = $('course-name').value;
-  $('sheet-title-preview').textContent = appState.course.name || 'Sin título';
+  appState.course.teacher = $('teacher-name').value;
+  $('sheet-title-preview').textContent = appState.course.name.trim() || 'Materia - Sección XX';
+  $('sheet-teacher-preview').textContent = appState.course.teacher.trim() || 'Nombre Apellido';
 }
 
 function recalculateAll() {
@@ -668,7 +683,7 @@ function resetExample() {
   editorState.metaScales = {};
   editorState.metaWeights = {};
 
-  appState.course = { name: 'Elementos Discretos I - Sección 01', max: 20, pass: 9.5 };
+  appState.course = { name: '', teacher: '', max: 20, pass: 9.5 };
   appState.evaluations = [
     { id: 'e1', name: 'Eval 1', weight: 5, scale: 20 },
     { id: 'e2', name: 'Eval 2', weight: 5, scale: 20 },
@@ -683,6 +698,7 @@ function resetExample() {
   ];
 
   $('course-name').value = appState.course.name;
+  $('teacher-name').value = appState.course.teacher;
   $('course-max').value = appState.course.max;
   $('course-pass').value = appState.course.pass;
 
@@ -830,7 +846,6 @@ function populateFromEditor() {
     notifyEditor('No se detectaron columnas de evaluación válidas.', 'warning', 7000);
   }
 
-  // Repartir el peso restante respecto a la Nota Máxima del Curso (courseMax)
   if (!isSpecialFormat) {
     const explicitTotal = evaluations.reduce((s, ev) => s + (ev.weight ?? 0), 0);
     const withoutWeight = evaluations.filter(ev => ev.weight === null);
@@ -913,7 +928,7 @@ function populateFromEditor() {
 
   const info = extraerInfoArchivo(editorState.filename);
   if (info.Materia && info.Materia !== 'Materia Académica') {
-    appState.course.name = `${info.Materia} — ${info.Seccion}`;
+    appState.course.name = `${info.Materia} - ${info.Seccion}`;
     const cn = $('course-name');
     if (cn) cn.value = appState.course.name;
   }
@@ -1018,7 +1033,9 @@ async function exportToExcel() {
     const wb = new ExcelJS.Workbook();
     wb.calcProperties.fullCalcOnLoad = true;
 
-    const sheetTitle = (appState.course.name || 'Calificaciones')
+    const courseDisplay = appState.course.name.trim() || 'Materia - Sección XX';
+
+    const sheetTitle = courseDisplay
       .replace(/[\\/*?:[\]]/g, '')
       .substring(0, 31) || 'Calificaciones';
 
@@ -1034,13 +1051,11 @@ async function exportToExcel() {
     const estadoCol = defCol + 1;
     const metaCol = estadoCol + 2;
 
-    // --- 1. METADATOS ---
+    // --- 1. METADATOS (solo parámetros de cálculo) ---
     ws.getCell(1, metaCol).value = 'Nota Máxima:';
     ws.getCell(1, metaCol + 1).value = appState.course.max;
     ws.getCell(2, metaCol).value = 'Nota Aprobatoria:';
     ws.getCell(2, metaCol + 1).value = appState.course.pass;
-    ws.getCell(metaCol, 1).value = 'Asignatura:';
-    ws.getCell(metaCol, 2).value = appState.course.name;
 
     // --- 2. ENCABEZADOS (Fila 1) ---
     ws.getCell(1, 1).value = 'Nº';
@@ -1250,7 +1265,7 @@ async function exportToExcel() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Planilla_${(appState.course.name || 'sin_titulo').replace(/[^\w]+/g, '_')}.xlsx`;
+    a.download = `Planilla_${courseDisplay.replace(/[^\w]+/g, '_')}.xlsx`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -1610,13 +1625,15 @@ function extraerInfoArchivo(filename) {
   const matches = [...stem.matchAll(/\(([^)]+)\)/g)].map(m => m[1]);
   let Materia, Seccion, Periodo, Año;
   if (matches.length >= 3) {
-    Materia = matches[0].replace(/_/g, ' ');
-    Seccion = matches[1].replace(/_/g, ' ');
-    Periodo = matches[2];
+    Materia = matches[0].replace(/_/g, ' ').trim();
+    Seccion = matches[1].replace(/_/g, ' ').trim();
+    Periodo = matches[2].trim();
     Año = Periodo.includes('-') ? Periodo.split('-')[0] : Periodo;
   } else {
-    Materia = 'Materia Académica';
-    Seccion = 'Sección Única';
+    const cursoTexto = (appState.course?.name || '').trim();
+    const sepMatch = cursoTexto.match(/^(.+?)\s*[-–—|]\s*(.+)$/);
+    Materia = sepMatch ? sepMatch[1].trim() : (cursoTexto || 'Materia');
+    Seccion = sepMatch ? sepMatch[2].trim() : 'Sección XX';
     Periodo = String(new Date().getFullYear());
     Año = Periodo;
   }
@@ -1624,14 +1641,15 @@ function extraerInfoArchivo(filename) {
 }
 
 function generarNotaPie(Año, Seccion, Materia, Periodo, extra = '') {
-  return `<div class="gt_sourcenote"><strong style="color:#555;">Linares, D. M. (${Año}). ` +
+  const profesorCita = formatearProfesorCita(appState.course.teacher);
+  return `<div class="gt_sourcenote" style="text-align: center;"><strong style="color:#555;">${escapeHtml(profesorCita)} (${Año}). ` +
          `${escapeHtml(Seccion)} de ${escapeHtml(Materia)} (${escapeHtml(Periodo)})</strong>${extra}</div>`;
 }
 
 function construirReporteNotas() {
   const info = extraerInfoArchivo(editorState.filename || '');
   const { Materia, Seccion, Periodo, Año } = info;
-  const tituloCurso = appState.course.name || 'Planilla de Calificaciones';
+  const tituloCurso = appState.course.name.trim() || 'Materia - Sección XX';
 
   const abreviarNombre = (nombre) => {
     const n = String(nombre).trim().toLowerCase();
@@ -1650,14 +1668,14 @@ function construirReporteNotas() {
 
   html += `<table class="gt_table">`;
   html += `<thead><tr>`;
-  html += `<th style="width: 50px;">Nº</th>`;
-  html += `<th style="text-align: left !important; width: 140px;">Cédula</th>`;
+  html += `<th style="width: 50px; text-align: center !important;">Nº</th>`;
+  html += `<th style="text-align: center !important; width: 140px;">Cédula</th>`;
 
   appState.evaluations.forEach(ev => {
-    html += `<th>${escapeHtml(abreviarNombre(ev.name))}</th>`;
+    html += `<th style="text-align: center !important;">${escapeHtml(abreviarNombre(ev.name))}</th>`;
   });
 
-  html += `<th style="background-color: #f3e8ff; color: #0e0e9b;">Acumulado</th>`;
+  html += `<th style="background-color: #f3e8ff; color: #0e0e9b; text-align: center !important;">Acumulado</th>`;
   html += `</tr></thead><tbody>`;
 
   appState.students.forEach((s, i) => {
@@ -1665,18 +1683,19 @@ function construirReporteNotas() {
     const cedulaLimpia = String(s.cedula || '').replace(/\D/g, '') || String(s.cedula || '');
     const idNum = String(i + 1);
 
-    html += `<td style="font-family: monospace;">${idNum}</td>`;
-    html += `<td style="text-align: left !important; font-family: monospace;">${escapeHtml(cedulaLimpia)}</td>`;
+    html += `<td style="font-family: monospace; text-align: center !important;">${idNum}</td>`;
+    html += `<td style="text-align: center !important; font-family: monospace;">${escapeHtml(cedulaLimpia)}</td>`;
 
     appState.evaluations.forEach(ev => {
       const val = s.grades[ev.id];
-      html += `<td>${escapeHtml(formatearCelda(val))}</td>`;
+      html += `<td style="text-align: center !important;">${escapeHtml(formatearCelda(val))}</td>`;
     });
 
     const f = computeFinal(s);
-    html += `<td style="font-weight: bold; background-color: #faf5ff;">${f.toFixed(2)}</td>`;
+    html += `<td style="font-weight: bold; background-color: #faf5ff; text-align: center !important;">${f.toFixed(2)}</td>`;
     html += `</tr>`;
   });
+
 
   html += `</tbody></table>`;
   html += generarNotaPie(Año, Seccion, Materia, Periodo);
@@ -1689,7 +1708,7 @@ function construirReporteNotas() {
     html += `<table class="gt_table" style="width: 65%; margin: 0 auto;">`;
     html += `<thead><tr>`;
     html += `<th style="text-align: left !important; font-style: italic;">Descripción</th>`;
-    html += `<th style="font-style: italic; width: 110px;">Puntaje</th>`;
+    html += `<th style="font-style: italic; width: 110px; text-align: center !important;">Puntaje</th>`;
     html += `</tr></thead><tbody>`;
 
     let sumaEvaluados = 0;
@@ -1702,13 +1721,13 @@ function construirReporteNotas() {
       const pesoTexto = tieneNotas ? 'font-weight: bold;' : '';
       html += `<tr>
                  <td style="text-align: left !important; ${pesoTexto}">${escapeHtml(ev.name)}</td>
-                 <td style="${pesoTexto}">${w}</td>
+                 <td style="text-align: center !important; ${pesoTexto}">${w}</td>
                </tr>`;
     });
 
     html += `<tr style="background-color: #f1f5f9;">
                <td style="text-align: left !important; font-weight: bold;">Total Evaluado</td>
-               <td style="font-weight: bold;">${Number.isInteger(sumaEvaluados) ? sumaEvaluados : sumaEvaluados.toFixed(2)}</td>
+               <td style="text-align: center !important; font-weight: bold;">${Number.isInteger(sumaEvaluados) ? sumaEvaluados : sumaEvaluados.toFixed(2)}</td>
              </tr>`;
 
     html += `</tbody></table></div>`;

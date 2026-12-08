@@ -1,5 +1,6 @@
 export const DEFAULT_STATE = {
-  courseName: 'Elementos Discretos I - Sección 01',
+  courseName: 'Materia - Sección XX',
+  teacherName: 'Nombre Apellido',
   courseMax: 20,
   coursePass: 10,
   evaluations: [
